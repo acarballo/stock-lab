@@ -30,3 +30,15 @@ model Stock {
   @@index([symbol, timestamp])
   @@map("stocks")
 }
+
+model Dividend {
+  id          Int      @id @default(autoincrement())
+  symbol      String   @db.VarChar(10)
+  exDate      DateTime
+  amount      Decimal  @db.Decimal(10, 4)
+  fetchedAt   DateTime @default(now())
+
+  @@unique([symbol, exDate])
+  @@index([symbol])
+  @@map("dividends")
+}

@@ -9,6 +9,7 @@
     "start": "node dist/index.js",
     "test": "echo \"Error: no test specified\" && exit 1",
     "symbol:add": "ts-node src/scripts/addSymbol.ts",
+    "db:sync": "prisma db push && prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio"
   },
