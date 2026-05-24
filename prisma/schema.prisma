@@ -7,6 +7,16 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model Symbol {
+  id        Int      @id @default(autoincrement())
+  symbol    String   @db.VarChar(10) @unique
+  name      String?  @db.VarChar(100)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@map("symbols")
+}
+
 model Stock {
   id        Int      @id @default(autoincrement())
   symbol    String   @db.VarChar(10)
