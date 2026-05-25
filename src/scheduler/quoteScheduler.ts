@@ -28,15 +28,28 @@ async function collectData() {
     const quote = await fetchQuote(symbol);
     if (!quote) continue;
 
-    await prisma.stock.create({
-      data: {
-        symbol: quote.symbol,
-        timestamp: new Date(quote.timestamp * 1000),
+    await prisma.stock.upsert({
+      where: {
+        symbol_timestamp: {
+          symbol:    quote.symbol,
+          timestamp: new Date(quote.timestamp * 1000),
+        },
+      },
+      update: {
         open:   quote.open,
         high:   quote.high,
         low:    quote.low,
         close:  quote.close,
         volume: quote.volume,
+      },
+      create: {
+        symbol:    quote.symbol,
+        timestamp: new Date(quote.timestamp * 1000),
+        open:      quote.open,
+        high:      quote.high,
+        low:       quote.low,
+        close:     quote.close,
+        volume:    quote.volume,
       },
     });
 
