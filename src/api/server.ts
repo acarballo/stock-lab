@@ -1,8 +1,8 @@
 import Fastify from "fastify";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
-import { symbolRoutes }   from "./routes/symbols";
-import { quoteRoutes }    from "./routes/quotes";
+import { symbolRoutes } from "./routes/symbols";
+import { quoteRoutes } from "./routes/quotes";
 import { dividendRoutes } from "./routes/dividends";
 import { financialRoutes } from "./routes/financials";
 import { dashboardRoutes } from "./routes/dashboard";
@@ -14,9 +14,9 @@ export async function buildServer() {
   await app.register(swagger, {
     openapi: {
       info: {
-        title:       "Stock Lab API",
+        title: "Stock Lab API",
         description: "API de datos financieros recopilados de Yahoo Finance",
-        version:     "1.0.0",
+        version: "1.0.0",
       },
     },
   });
@@ -27,11 +27,11 @@ export async function buildServer() {
   });
 
   // Rutas
-  app.register(symbolRoutes,   { prefix: "/symbols"    });
-  app.register(quoteRoutes,    { prefix: "/quotes"     });
-  app.register(dividendRoutes, { prefix: "/dividends"  });
-  app.register(financialRoutes,{ prefix: "/financials" });
-  app.register(dashboardRoutes,{ prefix: "/dashboard"  });
+  app.register(symbolRoutes, { prefix: "/symbols" });
+  app.register(quoteRoutes, { prefix: "/quotes" });
+  app.register(dividendRoutes, { prefix: "/dividends" });
+  app.register(financialRoutes, { prefix: "/financials" });
+  app.register(dashboardRoutes, { prefix: "/dashboard" });
 
   return app;
 }

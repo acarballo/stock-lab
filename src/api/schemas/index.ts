@@ -9,8 +9,8 @@ export const symbolParamSchema = {
 export const dateRangeSchema = {
   type: "object",
   properties: {
-    from:  { type: "string", format: "date", description: "Fecha inicio (YYYY-MM-DD)" },
-    to:    { type: "string", format: "date", description: "Fecha fin (YYYY-MM-DD)" },
+    from: { type: "string", format: "date", description: "Fecha inicio (YYYY-MM-DD)" },
+    to: { type: "string", format: "date", description: "Fecha fin (YYYY-MM-DD)" },
     limit: { type: "number", default: 100, description: "Máximo de resultados" },
   },
 };

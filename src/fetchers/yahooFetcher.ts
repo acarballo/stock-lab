@@ -29,33 +29,17 @@ export async function fetchQuote(symbol: string): Promise<Quote | null> {
     const indicators = result.indicators?.quote?.[0];
 
     // Intentamos obtener open/high/low desde indicators, con fallback a meta
-    const open =
-      indicators?.open?.[0] ??
-      meta.regularMarketOpen ??
-      meta.chartPreviousClose;
+    const open = indicators?.open?.[0] ?? meta.regularMarketOpen ?? meta.chartPreviousClose;
 
-    const high =
-      indicators?.high?.[0] ??
-      meta.regularMarketDayHigh ??
-      open;
+    const high = indicators?.high?.[0] ?? meta.regularMarketDayHigh ?? open;
 
-    const low =
-      indicators?.low?.[0] ??
-      meta.regularMarketDayLow ??
-      open;
+    const low = indicators?.low?.[0] ?? meta.regularMarketDayLow ?? open;
 
-    const close =
-      meta.regularMarketPrice ??
-      indicators?.close?.[0];
+    const close = meta.regularMarketPrice ?? indicators?.close?.[0];
 
-    const volume =
-      indicators?.volume?.[0] ??
-      meta.regularMarketVolume ??
-      0;
+    const volume = indicators?.volume?.[0] ?? meta.regularMarketVolume ?? 0;
 
-    const timestamp =
-      result.timestamp?.[0] ??
-      meta.regularMarketTime;
+    const timestamp = result.timestamp?.[0] ?? meta.regularMarketTime;
 
     // Log para ver qué devuelve Yahoo exactamente
     logger.info(`Raw ${symbol} → open:${open} high:${high} low:${low} close:${close}`);

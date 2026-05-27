@@ -1,10 +1,10 @@
 import "dotenv/config";
 import { logger } from "./utils/logger";
-import { startScheduler }           from "./scheduler/quoteScheduler";
-import { startDividendScheduler }   from "./scheduler/dividendScheduler";
+import { startScheduler } from "./scheduler/quoteScheduler";
+import { startDividendScheduler } from "./scheduler/dividendScheduler";
 import { startFinancialsScheduler } from "./scheduler/financialsScheduler";
-import { startProfileScheduler }    from "./scheduler/profileScheduler";
-import { buildServer }              from "./api/server";
+import { startProfileScheduler } from "./scheduler/profileScheduler";
+import { buildServer } from "./api/server";
 
 const PORT = parseInt(process.env.API_PORT ?? "3000");
 

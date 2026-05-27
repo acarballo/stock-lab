@@ -13,8 +13,8 @@ export async function fetchDividends(symbol: string): Promise<DividendEvent[]> {
     const { data } = await axios.get(url, {
       params: {
         interval: "1d",
-        range: "5y",      // Últimos 5 años de historial
-        events: "div",    // Aquí le pedimos los dividendos
+        range: "5y", // Últimos 5 años de historial
+        events: "div", // Aquí le pedimos los dividendos
       },
       headers: { "User-Agent": "Mozilla/5.0" },
     });
@@ -41,7 +41,6 @@ export async function fetchDividends(symbol: string): Promise<DividendEvent[]> {
 
     logger.info(`${symbol} → ${dividends.length} dividendos encontrados`);
     return dividends;
-
   } catch (err) {
     logger.error(`Error fetching dividends ${symbol}: ${(err as Error).message}`);
     return [];

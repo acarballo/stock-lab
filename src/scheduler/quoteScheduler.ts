@@ -31,25 +31,25 @@ async function collectData() {
     await prisma.stock.upsert({
       where: {
         symbol_timestamp: {
-          symbol:    quote.symbol,
+          symbol: quote.symbol,
           timestamp: new Date(quote.timestamp * 1000),
         },
       },
       update: {
-        open:   quote.open,
-        high:   quote.high,
-        low:    quote.low,
-        close:  quote.close,
+        open: quote.open,
+        high: quote.high,
+        low: quote.low,
+        close: quote.close,
         volume: quote.volume,
       },
       create: {
-        symbol:    quote.symbol,
+        symbol: quote.symbol,
         timestamp: new Date(quote.timestamp * 1000),
-        open:      quote.open,
-        high:      quote.high,
-        low:       quote.low,
-        close:     quote.close,
-        volume:    quote.volume,
+        open: quote.open,
+        high: quote.high,
+        low: quote.low,
+        close: quote.close,
+        volume: quote.volume,
       },
     });
 

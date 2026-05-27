@@ -11,7 +11,11 @@
     "symbol:add": "ts-node src/scripts/addSymbol.ts",
     "db:sync": "prisma db push && prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "lint":       "eslint src/**/*.ts",
+    "lint:fix":   "eslint src/**/*.ts --fix",
+    "format":     "prettier --write src/**/*.ts",
+    "format:check": "prettier --check src/**/*.ts"
   },
   "keywords": [],
   "author": "",
@@ -19,7 +23,13 @@
   "devDependencies": {
     "@types/node": "^25.9.1",
     "@types/node-cron": "^3.0.11",
+    "@typescript-eslint/eslint-plugin": "^8.60.0",
+    "@typescript-eslint/parser": "^8.60.0",
+    "eslint": "^10.4.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-prettier": "^5.5.5",
     "nodemon": "^3.1.14",
+    "prettier": "^3.8.3",
     "ts-node": "^10.9.2",
     "typescript": "^6.0.3"
   },
