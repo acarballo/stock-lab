@@ -105,3 +105,16 @@ model Financial {
   @@index([symbol, periodType])
   @@map("financials")
 }
+
+model ExchangeRate {
+  id        Int      @id @default(autoincrement())
+  date      DateTime
+  base      String   @db.VarChar(3)  // "USD"
+  quote     String   @db.VarChar(3)  // "EUR"
+  rate      Decimal  @db.Decimal(10, 6)
+  source    String   @db.VarChar(50) @default("frankfurter")
+
+  @@unique([date, base, quote])
+  @@index([date])
+  @@map("exchange_rates")
+}

@@ -6,6 +6,7 @@ import { quoteRoutes } from "./routes/quotes";
 import { dividendRoutes } from "./routes/dividends";
 import { financialRoutes } from "./routes/financials";
 import { dashboardRoutes } from "./routes/dashboard";
+import { forexRoutes } from "./routes/forex";
 
 export async function buildServer() {
   const app = Fastify({ logger: false });
@@ -32,6 +33,7 @@ export async function buildServer() {
   app.register(dividendRoutes, { prefix: "/dividends" });
   app.register(financialRoutes, { prefix: "/financials" });
   app.register(dashboardRoutes, { prefix: "/dashboard" });
+  app.register(forexRoutes, { prefix: "/forex" });
 
   return app;
 }
