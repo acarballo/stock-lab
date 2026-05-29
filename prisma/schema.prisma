@@ -118,3 +118,19 @@ model ExchangeRate {
   @@index([date])
   @@map("exchange_rates")
 }
+
+model Position {
+  id              Int      @id @default(autoincrement())
+  symbol          String   @db.VarChar(10)
+  purchaseDate    DateTime
+  shares          Decimal  @db.Decimal(10, 4)   // Número de títulos
+  pricePerShare   Decimal  @db.Decimal(10, 4)   // Precio por acción en USD
+  amountEur       Decimal  @db.Decimal(10, 4)   // Importe total en EUR
+  operationCost   Decimal  @db.Decimal(10, 4)   // Coste de la operación (comisiones)
+  notes           String?  @db.VarChar(500)     // Notas opcionales
+  createdAt       DateTime @default(now())
+
+  @@index([symbol])
+  @@index([purchaseDate])
+  @@map("positions")
+}
