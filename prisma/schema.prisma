@@ -122,6 +122,7 @@ model ExchangeRate {
 model Position {
   id              Int      @id @default(autoincrement())
   symbol          String   @db.VarChar(10)
+  type            String   @db.VarChar(4) 
   purchaseDate    DateTime
   shares          Decimal  @db.Decimal(10, 4)   // Número de títulos
   pricePerShare   Decimal  @db.Decimal(10, 4)   // Precio por acción en USD

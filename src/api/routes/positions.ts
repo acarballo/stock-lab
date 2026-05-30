@@ -1,37 +1,42 @@
 import { FastifyInstance } from "fastify";
 import { prisma } from "../../db/prismaClient";
 
+type PositionType = "BUY" | "SELL";
+
 export async function positionRoutes(app: FastifyInstance) {
-  // GET /positions — Lista todas las posiciones
+  // GET /positions
   app.get(
     "/",
     {
       schema: {
-        summary: "Lista todas las posiciones de cartera",
+        summary: "Lista todas las operaciones de cartera",
         tags: ["Positions"],
+        querystring: {
+          type: "object",
+          properties: {
+            type: { type: "string", enum: ["BUY", "SELL"], description: "Filtrar por tipo" },
+          },
+        },
       },
     },
-    async () => {
+    async (req) => {
+      const { type } = req.query as { type?: PositionType };
+
       const positions = await prisma.position.findMany({
+        where: type ? { type } : undefined,
         orderBy: [{ symbol: "asc" }, { purchaseDate: "asc" }],
       });
 
-      return positions.map((p) => ({
-        ...p,
-        shares: Number(p.shares),
-        pricePerShare: Number(p.pricePerShare),
-        amountEur: Number(p.amountEur),
-        operationCost: Number(p.operationCost),
-      }));
+      return positions.map(mapPosition);
     },
   );
 
-  // GET /positions/summary — Resumen agrupado por símbolo
+  // GET /positions/summary
   app.get(
     "/summary",
     {
       schema: {
-        summary: "Resumen de cartera agrupado por símbolo con valor actual",
+        summary: "Resumen de cartera agrupado por símbolo con valor actual y P&L",
         tags: ["Positions"],
       },
     },
@@ -47,15 +52,30 @@ export async function positionRoutes(app: FastifyInstance) {
             acc[p.symbol] = {
               symbol: p.symbol,
               totalShares: 0,
-              totalAmountEur: 0,
+              totalInvestedEur: 0, // Solo compras
+              totalRecoveredEur: 0, // Solo ventas
               totalCost: 0,
-              purchases: 0,
+              buys: 0,
+              sells: 0,
             };
           }
-          acc[p.symbol].totalShares += Number(p.shares);
-          acc[p.symbol].totalAmountEur += Number(p.amountEur);
-          acc[p.symbol].totalCost += Number(p.operationCost);
-          acc[p.symbol].purchases += 1;
+
+          const shares = Number(p.shares);
+          const amount = Number(p.amountEur);
+          const cost = Number(p.operationCost);
+
+          if (p.type === "BUY") {
+            acc[p.symbol].totalShares += shares;
+            acc[p.symbol].totalInvestedEur += amount;
+            acc[p.symbol].totalCost += cost;
+            acc[p.symbol].buys += 1;
+          } else {
+            acc[p.symbol].totalShares -= shares;
+            acc[p.symbol].totalRecoveredEur += amount;
+            acc[p.symbol].totalCost += cost; // Las comisiones suman siempre
+            acc[p.symbol].sells += 1;
+          }
+
           return acc;
         },
         {} as Record<string, any>,
@@ -81,27 +101,36 @@ export async function positionRoutes(app: FastifyInstance) {
           const currentPriceEur =
             currentPriceUsd && usdEurRate ? currentPriceUsd * usdEurRate : null;
 
-          const currentValueEur = currentPriceEur ? g.totalShares * currentPriceEur : null;
+          // Valor actual de las acciones que quedan en cartera
+          const currentValueEur =
+            currentPriceEur && g.totalShares > 0 ? g.totalShares * currentPriceEur : null;
 
-          const totalInvestedEur = g.totalAmountEur + g.totalCost;
+          // Coste neto = lo invertido - lo recuperado con ventas + comisiones
+          const netInvestedEur = g.totalInvestedEur - g.totalRecoveredEur + g.totalCost;
 
-          const plEur = currentValueEur ? currentValueEur - totalInvestedEur : null;
+          // P&L = valor actual - coste neto
+          const plEur = currentValueEur !== null ? currentValueEur - netInvestedEur : null;
 
           const plPct =
-            plEur && totalInvestedEur ? Math.round((plEur / totalInvestedEur) * 10000) / 100 : null;
+            plEur !== null && netInvestedEur > 0
+              ? Math.round((plEur / netInvestedEur) * 10000) / 100
+              : null;
 
           return {
             symbol: g.symbol,
-            purchases: g.purchases,
+            buys: g.buys,
+            sells: g.sells,
             totalShares: Math.round(g.totalShares * 10000) / 10000,
-            totalAmountEur: Math.round(g.totalAmountEur * 100) / 100,
+            totalInvestedEur: Math.round(g.totalInvestedEur * 100) / 100,
+            totalRecoveredEur: Math.round(g.totalRecoveredEur * 100) / 100,
             totalCost: Math.round(g.totalCost * 100) / 100,
-            totalInvestedEur: Math.round(totalInvestedEur * 100) / 100,
+            netInvestedEur: Math.round(netInvestedEur * 100) / 100,
             currentPriceUsd,
             usdEurRate,
             currentValueEur: currentValueEur ? Math.round(currentValueEur * 100) / 100 : null,
             plEur: plEur ? Math.round(plEur * 100) / 100 : null,
             plPct,
+            fullySold: g.totalShares <= 0,
           };
         }),
       );
@@ -110,12 +139,12 @@ export async function positionRoutes(app: FastifyInstance) {
     },
   );
 
-  // GET /positions/:symbol — Posiciones de un símbolo concreto
+  // GET /positions/:symbol
   app.get(
     "/:symbol",
     {
       schema: {
-        summary: "Posiciones de un símbolo concreto",
+        summary: "Operaciones de un símbolo concreto",
         tags: ["Positions"],
         params: {
           type: "object",
@@ -135,32 +164,25 @@ export async function positionRoutes(app: FastifyInstance) {
       });
 
       if (positions.length === 0) {
-        return reply.status(404).send({
-          error: `Sin posiciones para ${symbol}`,
-        });
+        return reply.status(404).send({ error: `Sin operaciones para ${symbol}` });
       }
 
-      return positions.map((p) => ({
-        ...p,
-        shares: Number(p.shares),
-        pricePerShare: Number(p.pricePerShare),
-        amountEur: Number(p.amountEur),
-        operationCost: Number(p.operationCost),
-      }));
+      return positions.map(mapPosition);
     },
   );
 
-  // POST /positions — Registrar una compra
+  // POST /positions
   app.post(
     "/",
     {
       schema: {
-        summary: "Registrar una compra de acciones",
+        summary: "Registrar una compra o venta de acciones",
         tags: ["Positions"],
         body: {
           type: "object",
           required: [
             "symbol",
+            "type",
             "purchaseDate",
             "shares",
             "pricePerShare",
@@ -169,45 +191,30 @@ export async function positionRoutes(app: FastifyInstance) {
           ],
           properties: {
             symbol: { type: "string", description: "Código del símbolo (ej: AAPL)" },
+            type: { type: "string", enum: ["BUY", "SELL"], description: "Tipo de operación" },
             purchaseDate: {
               type: "string",
               format: "date",
-              description: "Fecha de compra (YYYY-MM-DD)",
+              description: "Fecha de la operación (YYYY-MM-DD)",
             },
-            shares: { type: "number", description: "Número de títulos comprados" },
+            shares: { type: "number", description: "Número de títulos" },
             pricePerShare: { type: "number", description: "Precio por acción en USD" },
-            amountEur: { type: "number", description: "Importe total de la compra en EUR" },
-            operationCost: {
-              type: "number",
-              description: "Coste de la operación (comisiones) en EUR",
-            },
+            amountEur: { type: "number", description: "Importe total en EUR" },
+            operationCost: { type: "number", description: "Coste de la operación en EUR" },
             notes: { type: "string", description: "Notas opcionales" },
           },
         },
         response: {
-          201: {
-            type: "object",
-            properties: {
-              id: { type: "number" },
-              symbol: { type: "string" },
-              purchaseDate: { type: "string" },
-              shares: { type: "number" },
-              pricePerShare: { type: "number" },
-              amountEur: { type: "number" },
-              operationCost: { type: "number" },
-              notes: { type: "string", nullable: true },
-            },
-          },
-          404: {
-            type: "object",
-            properties: { error: { type: "string" } },
-          },
+          201: { type: "object" },
+          404: { type: "object", properties: { error: { type: "string" } } },
+          400: { type: "object", properties: { error: { type: "string" } } },
         },
       },
     },
     async (req, reply) => {
       const body = req.body as {
         symbol: string;
+        type: PositionType;
         purchaseDate: string;
         shares: number;
         pricePerShare: number;
@@ -222,16 +229,33 @@ export async function positionRoutes(app: FastifyInstance) {
       const symbolExists = await prisma.symbol.findUnique({
         where: { symbol: upper },
       });
-
       if (!symbolExists) {
         return reply.status(404).send({
           error: `El símbolo ${upper} no existe. Añádelo primero con POST /symbols`,
         });
       }
 
+      // Si es venta, verificar que hay suficientes acciones
+      if (body.type === "SELL") {
+        const allPositions = await prisma.position.findMany({
+          where: { symbol: upper },
+        });
+
+        const currentShares = allPositions.reduce((total, p) => {
+          return p.type === "BUY" ? total + Number(p.shares) : total - Number(p.shares);
+        }, 0);
+
+        if (body.shares > currentShares) {
+          return reply.status(400).send({
+            error: `No tienes suficientes acciones. Tienes ${currentShares} títulos de ${upper}`,
+          });
+        }
+      }
+
       const position = await prisma.position.create({
         data: {
           symbol: upper,
+          type: body.type,
           purchaseDate: new Date(body.purchaseDate),
           shares: body.shares,
           pricePerShare: body.pricePerShare,
@@ -241,39 +265,25 @@ export async function positionRoutes(app: FastifyInstance) {
         },
       });
 
-      return reply.status(201).send({
-        ...position,
-        shares: Number(position.shares),
-        pricePerShare: Number(position.pricePerShare),
-        amountEur: Number(position.amountEur),
-        operationCost: Number(position.operationCost),
-      });
+      return reply.status(201).send(mapPosition(position));
     },
   );
 
-  // DELETE /positions/:id — Eliminar una compra
+  // DELETE /positions/:id
   app.delete(
     "/:id",
     {
       schema: {
-        summary: "Eliminar una posición por ID",
+        summary: "Eliminar una operación por ID",
         tags: ["Positions"],
         params: {
           type: "object",
-          properties: {
-            id: { type: "number" },
-          },
+          properties: { id: { type: "number" } },
           required: ["id"],
         },
         response: {
-          200: {
-            type: "object",
-            properties: { message: { type: "string" } },
-          },
-          404: {
-            type: "object",
-            properties: { error: { type: "string" } },
-          },
+          200: { type: "object", properties: { message: { type: "string" } } },
+          404: { type: "object", properties: { error: { type: "string" } } },
         },
       },
     },
@@ -285,11 +295,22 @@ export async function positionRoutes(app: FastifyInstance) {
       });
 
       if (!existing) {
-        return reply.status(404).send({ error: `Posición ${id} no encontrada` });
+        return reply.status(404).send({ error: `Operación ${id} no encontrada` });
       }
 
       await prisma.position.delete({ where: { id: Number(id) } });
-      return { message: `Posición ${id} eliminada correctamente` };
+      return { message: `Operación ${id} eliminada correctamente` };
     },
   );
+}
+
+// Helper para serializar Decimal a number
+function mapPosition(p: any) {
+  return {
+    ...p,
+    shares: Number(p.shares),
+    pricePerShare: Number(p.pricePerShare),
+    amountEur: Number(p.amountEur),
+    operationCost: Number(p.operationCost),
+  };
 }
