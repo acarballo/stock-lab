@@ -74,38 +74,6 @@ model Dividend {
   @@map("dividends")
 }
 
-model Financial {
-  id              Int      @id @default(autoincrement())
-  symbol          String   @db.VarChar(10)
-  period          DateTime // Fecha del período (ej: 2024-09-30)
-  periodType      String   @db.VarChar(10) // "annual" o "quarterly"
-
-  // Income Statement
-  revenue         Decimal? @db.Decimal(20, 4)
-  netIncome       Decimal? @db.Decimal(20, 4)
-  eps             Decimal? @db.Decimal(10, 4)
-  grossProfit     Decimal? @db.Decimal(20, 4)
-  ebit            Decimal? @db.Decimal(20, 4)
-
-  // Balance Sheet
-  totalAssets     Decimal? @db.Decimal(20, 4)
-  totalLiabilities Decimal? @db.Decimal(20, 4)
-  cashAndEquiv    Decimal? @db.Decimal(20, 4)
-  totalEquity     Decimal? @db.Decimal(20, 4)
-  longTermDebt    Decimal? @db.Decimal(20, 4)
-
-  // Cash Flow
-  operatingCashFlow Decimal? @db.Decimal(20, 4)
-  capitalExpenditures Decimal? @db.Decimal(20, 4)
-  freeCashFlow    Decimal? @db.Decimal(20, 4)
-
-  fetchedAt       DateTime @default(now())
-
-  @@unique([symbol, period, periodType])
-  @@index([symbol, periodType])
-  @@map("financials")
-}
-
 model ExchangeRate {
   id        Int      @id @default(autoincrement())
   date      DateTime

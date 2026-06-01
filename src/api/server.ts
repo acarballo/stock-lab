@@ -4,7 +4,6 @@ import swaggerUi from "@fastify/swagger-ui";
 import { symbolRoutes } from "./routes/symbols";
 import { quoteRoutes } from "./routes/quotes";
 import { dividendRoutes } from "./routes/dividends";
-import { financialRoutes } from "./routes/financials";
 import { dashboardRoutes } from "./routes/dashboard";
 import { forexRoutes } from "./routes/forex";
 import { positionRoutes } from "./routes/positions";
@@ -32,7 +31,6 @@ export async function buildServer() {
   app.register(symbolRoutes, { prefix: "/symbols" });
   app.register(quoteRoutes, { prefix: "/quotes" });
   app.register(dividendRoutes, { prefix: "/dividends" });
-  app.register(financialRoutes, { prefix: "/financials" });
   app.register(dashboardRoutes, { prefix: "/dashboard" });
   app.register(forexRoutes, { prefix: "/forex" });
   app.register(positionRoutes, { prefix: "/positions" });

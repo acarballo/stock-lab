@@ -128,7 +128,6 @@ stock-lab/
 │   │   │   ├── symbols.ts       # GET/POST /symbols
 │   │   │   ├── quotes.ts        # GET /quotes/:symbol
 │   │   │   ├── dividends.ts     # GET /dividends/:symbol
-│   │   │   ├── financials.ts    # GET /financials/:symbol
 │   │   │   ├── forex.ts         # GET /forex/:base/:quote
 │   │   │   ├── positions.ts     # GET/POST /positions
 │   │   │   └── dashboard.ts     # GET /dashboard
@@ -138,13 +137,11 @@ stock-lab/
 │   ├── fetchers/                # Lógica de obtención de datos
 │   │   ├── yahooFetcher.ts      # Cotizaciones
 │   │   ├── dividendFetcher.ts   # Dividendos
-│   │   ├── financialsFetcher.ts # Fundamentales
 │   │   ├── profileFetcher.ts    # Perfil de empresa y ratios
 │   │   └── forexFetcher.ts      # Tipos de cambio
 │   ├── scheduler/               # Ejecución periódica
 │   │   ├── quoteScheduler.ts    # Cotizaciones (cada N minutos)
 │   │   ├── dividendScheduler.ts # Dividendos (diario 06:00)
-│   │   ├── financialsScheduler.ts # Fundamentales (semanal dom 07:00)
 │   │   ├── profileScheduler.ts  # Perfiles (semanal dom 08:00)
 │   │   └── forexScheduler.ts    # Forex (diario 17:00 L-V)
 │   ├── scripts/
@@ -189,7 +186,6 @@ La API está disponible en `http://localhost:3000` y documentada con Swagger UI 
 | `GET`  | `/symbols/:symbol`    | Detalle completo de un símbolo         |
 | `GET`  | `/quotes/:symbol`     | Historial de cotizaciones              |
 | `GET`  | `/dividends/:symbol`  | Historial de dividendos                |
-| `GET`  | `/financials/:symbol` | Datos fundamentales                    |
 | `GET`  | `/forex/:base/:quote` | Historial de tipo de cambio            |
 | `GET`  | `/positions`          | Lista todas las operaciones de cartera |
 | `POST` | `/positions`          | Registrar una compra o venta           |
@@ -236,7 +232,6 @@ curl http://localhost:3000/positions/summary
 | Cotizaciones (OHLCV)   | Cada N minutos | Configurable en `.env` |
 | Dividendos             | Diario         | 06:00                  |
 | Tipo de cambio USD/EUR | Diario (L-V)   | 17:00                  |
-| Fundamentales          | Semanal        | Domingos 07:00         |
 | Perfil de empresa      | Semanal        | Domingos 08:00         |
 
 ---
@@ -258,7 +253,6 @@ O conectarte directamente con cualquier cliente MySQL (HeidiSQL, DBeaver, TableP
 | `symbols`        | Símbolos monitorizados con perfil y ratios |
 | `stocks`         | Historial de cotizaciones OHLCV            |
 | `dividends`      | Historial de dividendos                    |
-| `financials`     | Fundamentales anuales y trimestrales       |
 | `exchange_rates` | Tipos de cambio diarios                    |
 | `positions`      | Operaciones de cartera (compras y ventas)  |
 
