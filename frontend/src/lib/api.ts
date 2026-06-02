@@ -1,0 +1,78 @@
+import axios from "axios";
+
+const api = axios.create({ baseURL: "/api" });
+
+export interface SymbolSummary {
+  symbol: string;
+  name: string | null;
+  sector: string | null;
+  marketCap: number | null;
+  peRatio: number | null;
+  beta: number | null;
+  dividendYield: number | null;
+  frequency: string | null;
+}
+
+export interface DashboardItem {
+  symbol: string;
+  name: string | null;
+  sector: string | null;
+  price: number | null;
+  lastUpdated: string | null;
+  peRatio: number | null;
+  beta: number | null;
+  marketCap: number | null;
+  frequency: string | null;
+  lastDividend: number | null;
+  lastExDate: string | null;
+  annualDividend: number | null;
+  yieldPct: number | null;
+}
+
+export interface Quote {
+  timestamp: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+}
+
+export interface Dividend {
+  exDate: string;
+  amount: number;
+}
+
+export interface ForexRate {
+  date: string;
+  rate: number;
+}
+
+export interface PositionSummary {
+  symbol: string;
+  buys: number;
+  sells: number;
+  totalShares: number;
+  totalInvestedEur: number;
+  totalRecoveredEur: number;
+  totalCost: number;
+  netInvestedEur: number;
+  currentPriceUsd: number | null;
+  usdEurRate: number | null;
+  currentValueEur: number | null;
+  plEur: number | null;
+  plPct: number | null;
+  fullySold: boolean;
+}
+
+export const apiClient = {
+  getDashboard: () => api.get<DashboardItem[]>("/dashboard").then((r) => r.data),
+  getSymbols: () => api.get<SymbolSummary[]>("/symbols").then((r) => r.data),
+  getSymbol: (s: string) => api.get<SymbolSummary>(`/symbols/${s}`).then((r) => r.data),
+  getQuotes: (s: string, limit = 90) =>
+    api.get<Quote[]>(`/quotes/${s}`, { params: { limit } }).then((r) => r.data),
+  getDividends: (s: string) => api.get<Dividend[]>(`/dividends/${s}`).then((r) => r.data),
+  getForex: (base = "USD", quote = "EUR", limit = 365) =>
+    api.get<ForexRate[]>(`/forex/${base}/${quote}`, { params: { limit } }).then((r) => r.data),
+  getPortfolio: () => api.get<PositionSummary[]>("/positions/summary").then((r) => r.data),
+};

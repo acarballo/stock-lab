@@ -2,7 +2,6 @@ import "dotenv/config";
 import { logger } from "./utils/logger";
 import { startScheduler } from "./scheduler/quoteScheduler";
 import { startDividendScheduler } from "./scheduler/dividendScheduler";
-import { startFinancialsScheduler } from "./scheduler/financialsScheduler";
 import { startProfileScheduler } from "./scheduler/profileScheduler";
 import { startForexScheduler } from "./scheduler/forexScheduler";
 import { buildServer } from "./api/server";
@@ -14,9 +13,8 @@ async function main() {
 
   startScheduler();
   startDividendScheduler();
-  // startFinancialsScheduler();
   startProfileScheduler();
-  await startForexScheduler(); // await porque importa historial al arrancar
+  await startForexScheduler();
 
   const server = await buildServer();
   await server.listen({ port: PORT, host: "0.0.0.0" });
