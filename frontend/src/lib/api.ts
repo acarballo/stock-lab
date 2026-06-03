@@ -65,14 +65,33 @@ export interface PositionSummary {
   fullySold: boolean;
 }
 
+export interface NewPosition {
+  symbol: string;
+  type: "BUY" | "SELL";
+  purchaseDate: string;
+  shares: number;
+  pricePerShare: number;
+  amountEur: number;
+  operationCost: number;
+  notes?: string;
+}
+
 export const apiClient = {
-  getDashboard: () => api.get<DashboardItem[]>("/dashboard").then((r) => r.data),
+  getDashboard: () =>
+    api.get<DashboardItem[]>("/dashboard").then((r) => r.data),
   getSymbols: () => api.get<SymbolSummary[]>("/symbols").then((r) => r.data),
-  getSymbol: (s: string) => api.get<SymbolSummary>(`/symbols/${s}`).then((r) => r.data),
+  getSymbol: (s: string) =>
+    api.get<SymbolSummary>(`/symbols/${s}`).then((r) => r.data),
   getQuotes: (s: string, limit = 90) =>
     api.get<Quote[]>(`/quotes/${s}`, { params: { limit } }).then((r) => r.data),
-  getDividends: (s: string) => api.get<Dividend[]>(`/dividends/${s}`).then((r) => r.data),
+  getDividends: (s: string) =>
+    api.get<Dividend[]>(`/dividends/${s}`).then((r) => r.data),
   getForex: (base = "USD", quote = "EUR", limit = 365) =>
-    api.get<ForexRate[]>(`/forex/${base}/${quote}`, { params: { limit } }).then((r) => r.data),
-  getPortfolio: () => api.get<PositionSummary[]>("/positions/summary").then((r) => r.data),
+    api
+      .get<ForexRate[]>(`/forex/${base}/${quote}`, { params: { limit } })
+      .then((r) => r.data),
+  getPortfolio: () =>
+    api.get<PositionSummary[]>("/positions/summary").then((r) => r.data),
+  addPosition: (data: NewPosition) =>
+    api.post("/positions", data).then((r) => r.data),
 };

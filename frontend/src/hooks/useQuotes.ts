@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { apiClient, type Quote } from "../lib/api";
+import { apiClient } from "../lib/api";
+import type { Quote } from "../lib/api";
 
 export function useQuotes(symbol: string, limit = 90) {
   const [data, setData] = useState<Quote[]>([]);

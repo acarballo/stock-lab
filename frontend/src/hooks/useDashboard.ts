@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { apiClient, type DashboardItem } from "../lib/api";
+import { apiClient } from "../lib/api";
+import type { DashboardItem } from "../lib/api";
 
 export function useDashboard() {
   const [data, setData] = useState<DashboardItem[]>([]);

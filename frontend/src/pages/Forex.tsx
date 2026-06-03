@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { apiClient, type ForexRate } from "../lib/api";
+import { apiClient } from "../lib/api";
+import type { ForexRate } from "../lib/api";
 import {
   AreaChart,
   Area,
@@ -27,7 +28,10 @@ export function Forex() {
   const changePct = change && oldest ? (change / oldest.rate) * 100 : null;
 
   const formatted = data.map((r) => ({
-    date: new Date(r.date).toLocaleDateString("es-ES", { day: "2-digit", month: "short" }),
+    date: new Date(r.date).toLocaleDateString("es-ES", {
+      day: "2-digit",
+      month: "short",
+    }),
     rate: r.rate,
   }));
 
@@ -35,13 +39,19 @@ export function Forex() {
 
   return (
     <div className="p-6 space-y-6">
-      <h1 className="text-white text-2xl font-bold">Tipo de cambio USD / EUR</h1>
+      <h1 className="text-white text-2xl font-bold">
+        Tipo de cambio USD / EUR
+      </h1>
 
       <div className="grid grid-cols-3 gap-3">
         <div className="bg-gray-800 rounded-xl p-4">
           <span className="text-gray-400 text-xs uppercase">Último</span>
-          <p className="text-white text-2xl font-bold mt-1">{latest?.rate.toFixed(4) ?? "—"}</p>
-          <span className="text-gray-500 text-xs">{latest?.date?.slice(0, 10)}</span>
+          <p className="text-white text-2xl font-bold mt-1">
+            {latest?.rate.toFixed(4) ?? "—"}
+          </p>
+          <span className="text-gray-500 text-xs">
+            {latest?.date?.slice(0, 10)}
+          </span>
         </div>
         <div className="bg-gray-800 rounded-xl p-4">
           <span className="text-gray-400 text-xs uppercase">Cambio 1 año</span>
@@ -56,13 +66,17 @@ export function Forex() {
           <p
             className={`text-2xl font-bold mt-1 ${changePct && changePct >= 0 ? "text-green-400" : "text-red-400"}`}
           >
-            {changePct ? (changePct >= 0 ? "+" : "") + changePct.toFixed(2) + "%" : "—"}
+            {changePct
+              ? (changePct >= 0 ? "+" : "") + changePct.toFixed(2) + "%"
+              : "—"}
           </p>
         </div>
       </div>
 
       <div className="bg-gray-800 rounded-xl p-4">
-        <h3 className="text-gray-300 text-sm font-medium mb-4">Evolución últimos 12 meses</h3>
+        <h3 className="text-gray-300 text-sm font-medium mb-4">
+          Evolución últimos 12 meses
+        </h3>
         <ResponsiveContainer width="100%" height={300}>
           <AreaChart data={formatted}>
             <defs>
@@ -72,7 +86,11 @@ export function Forex() {
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-            <XAxis dataKey="date" tick={{ fill: "#9ca3af", fontSize: 11 }} tickLine={false} />
+            <XAxis
+              dataKey="date"
+              tick={{ fill: "#9ca3af", fontSize: 11 }}
+              tickLine={false}
+            />
             <YAxis
               tick={{ fill: "#9ca3af", fontSize: 11 }}
               tickLine={false}
@@ -80,7 +98,11 @@ export function Forex() {
               domain={["auto", "auto"]}
             />
             <Tooltip
-              contentStyle={{ backgroundColor: "#1f2937", border: "none", borderRadius: 8 }}
+              contentStyle={{
+                backgroundColor: "#1f2937",
+                border: "none",
+                borderRadius: 8,
+              }}
               labelStyle={{ color: "#e5e7eb" }}
               itemStyle={{ color: "#10b981" }}
               formatter={(v: number) => [v.toFixed(4), "USD/EUR"]}
