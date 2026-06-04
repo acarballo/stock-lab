@@ -3,11 +3,13 @@ import { apiClient } from "../lib/api";
 import type { PositionSummary } from "../lib/api";
 import { StatCard } from "../components/StatCard";
 import { PositionForm } from "../components/PositionForm";
+import { PositionDetail } from "../components/PositionDetail";
 
 export function Portfolio() {
   const [data, setData] = useState<PositionSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [expanded, setExpanded] = useState<string | null>(null);
 
   function load() {
     setLoading(true);
@@ -20,6 +22,10 @@ export function Portfolio() {
   useEffect(() => {
     load();
   }, []);
+
+  function toggleExpand(symbol: string) {
+    setExpanded((prev) => (prev === symbol ? null : symbol));
+  }
 
   const totalInvested = data.reduce((s, p) => s + p.netInvestedEur, 0);
   const totalValue = data.reduce((s, p) => s + (p.currentValueEur ?? 0), 0);
@@ -62,10 +68,10 @@ export function Portfolio() {
         <table className="w-full text-sm">
           <thead>
             <tr className="bg-gray-800 text-gray-400 text-xs uppercase tracking-wide">
+              <th className="px-4 py-3 text-left w-8"></th>
               <th className="px-4 py-3 text-left">Símbolo</th>
               <th className="px-4 py-3 text-right">Acciones</th>
-              <th className="px-4 py-3 text-right">Compras</th>
-              <th className="px-4 py-3 text-right">Ventas</th>
+              <th className="px-4 py-3 text-right">Ops</th>
               <th className="px-4 py-3 text-right">Invertido €</th>
               <th className="px-4 py-3 text-right">Valor actual €</th>
               <th className="px-4 py-3 text-right">P&L €</th>
@@ -75,52 +81,86 @@ export function Portfolio() {
           </thead>
           <tbody>
             {data.map((p, i) => (
-              <tr
-                key={p.symbol}
-                className={`border-t border-gray-700 ${i % 2 === 0 ? "bg-gray-900" : ""}`}
-              >
-                <td className="px-4 py-3 font-bold text-indigo-400">
-                  {p.symbol}
-                </td>
-                <td className="px-4 py-3 text-right text-gray-300">
-                  {p.totalShares}
-                </td>
-                <td className="px-4 py-3 text-right text-green-400">
-                  {p.buys}
-                </td>
-                <td className="px-4 py-3 text-right text-red-400">{p.sells}</td>
-                <td className="px-4 py-3 text-right text-gray-300">
-                  €{p.netInvestedEur.toFixed(2)}
-                </td>
-                <td className="px-4 py-3 text-right text-white">
-                  {p.currentValueEur ? `€${p.currentValueEur.toFixed(2)}` : "—"}
-                </td>
-                <td
-                  className={`px-4 py-3 text-right font-medium ${
-                    p.plEur == null
-                      ? "text-gray-400"
-                      : p.plEur >= 0
-                        ? "text-green-400"
-                        : "text-red-400"
-                  }`}
+              <>
+                {/* Fila principal */}
+                <tr
+                  key={p.symbol}
+                  onClick={() => toggleExpand(p.symbol)}
+                  className={`border-t border-gray-700 cursor-pointer hover:bg-gray-800/60 transition-colors ${
+                    i % 2 === 0 ? "bg-gray-900" : ""
+                  } ${expanded === p.symbol ? "bg-gray-800/60" : ""}`}
                 >
-                  {p.plEur != null ? `€${p.plEur.toFixed(2)}` : "—"}
-                </td>
-                <td
-                  className={`px-4 py-3 text-right font-medium ${
-                    p.plPct == null
-                      ? "text-gray-400"
-                      : p.plPct >= 0
-                        ? "text-green-400"
-                        : "text-red-400"
-                  }`}
-                >
-                  {p.plPct != null ? `${p.plPct.toFixed(2)}%` : "—"}
-                </td>
-                <td className="px-4 py-3 text-right text-gray-400">
-                  {p.usdEurRate?.toFixed(4) ?? "—"}
-                </td>
-              </tr>
+                  {/* Indicador expandido */}
+                  <td className="px-4 py-3 text-gray-500 text-xs">
+                    {expanded === p.symbol ? "▼" : "▶"}
+                  </td>
+                  <td className="px-4 py-3 font-bold text-indigo-400">
+                    {p.symbol}
+                  </td>
+                  <td className="px-4 py-3 text-right text-gray-300">
+                    {p.totalShares}
+                  </td>
+
+                  {/* Badges compras/ventas */}
+                  <td className="px-4 py-3 text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      {p.buys > 0 && (
+                        <span className="bg-green-900/50 text-green-400 text-xs font-medium px-1.5 py-0.5 rounded">
+                          {p.buys}C
+                        </span>
+                      )}
+                      {p.sells > 0 && (
+                        <span className="bg-red-900/50 text-red-400 text-xs font-medium px-1.5 py-0.5 rounded">
+                          {p.sells}V
+                        </span>
+                      )}
+                    </div>
+                  </td>
+
+                  <td className="px-4 py-3 text-right text-gray-300">
+                    €{p.netInvestedEur.toFixed(2)}
+                  </td>
+                  <td className="px-4 py-3 text-right text-white">
+                    {p.currentValueEur
+                      ? `€${p.currentValueEur.toFixed(2)}`
+                      : "—"}
+                  </td>
+                  <td
+                    className={`px-4 py-3 text-right font-medium ${
+                      p.plEur == null
+                        ? "text-gray-400"
+                        : p.plEur >= 0
+                          ? "text-green-400"
+                          : "text-red-400"
+                    }`}
+                  >
+                    {p.plEur != null ? `€${p.plEur.toFixed(2)}` : "—"}
+                  </td>
+                  <td
+                    className={`px-4 py-3 text-right font-medium ${
+                      p.plPct == null
+                        ? "text-gray-400"
+                        : p.plPct >= 0
+                          ? "text-green-400"
+                          : "text-red-400"
+                    }`}
+                  >
+                    {p.plPct != null ? `${p.plPct.toFixed(2)}%` : "—"}
+                  </td>
+                  <td className="px-4 py-3 text-right text-gray-400">
+                    {p.usdEurRate?.toFixed(4) ?? "—"}
+                  </td>
+                </tr>
+
+                {/* Fila de detalle expandible */}
+                {expanded === p.symbol && (
+                  <PositionDetail
+                    key={`detail-${p.symbol}`}
+                    symbol={p.symbol}
+                    onDeleted={load}
+                  />
+                )}
+              </>
             ))}
           </tbody>
         </table>

@@ -216,7 +216,7 @@ curl -X POST http://localhost:3000/positions \
     "shares": 10,
     "pricePerShare": 172.50,
     "amountEur": 1590.20,
-    "operationCost": 5.00
+    "operationCost": 1.00
   }'
 
 # Ver resumen de cartera con P&L

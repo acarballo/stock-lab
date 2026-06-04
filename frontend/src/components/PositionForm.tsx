@@ -151,7 +151,7 @@ export function PositionForm({ onSuccess, onCancel }: PositionFormProps) {
               />
             </div>
             <div className="space-y-1">
-              <label className={labelClass}>Precio por acción (USD)</label>
+              <label className={labelClass}>Precio por acción (EUR)</label>
               <input
                 type="number"
                 name="pricePerShare"
@@ -189,7 +189,7 @@ export function PositionForm({ onSuccess, onCancel }: PositionFormProps) {
                 name="operationCost"
                 value={form.operationCost}
                 onChange={handleChange}
-                placeholder="5.00"
+                placeholder="1.00"
                 min="0"
                 step="0.01"
                 required
