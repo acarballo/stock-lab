@@ -4,18 +4,22 @@ import type { PositionSummary } from "../lib/api";
 import { StatCard } from "../components/StatCard";
 import { PositionForm } from "../components/PositionForm";
 import { PositionDetail } from "../components/PositionDetail";
+import { SectorChart } from "../components/SectorChart";
 
 export function Portfolio() {
   const [data, setData] = useState<PositionSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [sectors, setSectors] = useState<Record<string, string | null>>({});
 
   function load() {
     setLoading(true);
-    apiClient
-      .getPortfolio()
-      .then(setData)
+    Promise.all([apiClient.getPortfolio(), apiClient.getSymbolSectors()])
+      .then(([portfolio, sectorMap]) => {
+        setData(portfolio);
+        setSectors(sectorMap);
+      })
       .finally(() => setLoading(false));
   }
 
@@ -62,6 +66,8 @@ export function Portfolio() {
           positive={totalPLPct >= 0}
         />
       </div>
+
+      <SectorChart positions={data} symbols={sectors} />
 
       {/* Tabla */}
       <div className="overflow-x-auto rounded-xl border border-gray-700">

@@ -102,6 +102,16 @@ export const apiClient = {
     api
       .get<ForexRate[]>(`/forex/${base}/${quote}`, { params: { limit } })
       .then((r) => r.data),
+  getSymbolSectors: () =>
+    api.get<SymbolSummary[]>("/symbols").then((r) =>
+      r.data.reduce(
+        (acc, s) => {
+          acc[s.symbol] = s.sector;
+          return acc;
+        },
+        {} as Record<string, string | null>,
+      ),
+    ),
   getPortfolio: () =>
     api.get<PositionSummary[]>("/positions/summary").then((r) => r.data),
   addPosition: (data: NewPosition) =>
