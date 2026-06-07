@@ -388,7 +388,8 @@ export const ModelName = {
   Stock: 'Stock',
   Dividend: 'Dividend',
   ExchangeRate: 'ExchangeRate',
-  Position: 'Position'
+  Position: 'Position',
+  DividendReceived: 'DividendReceived'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -404,7 +405,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "symbol" | "stock" | "dividend" | "exchangeRate" | "position"
+    modelProps: "symbol" | "stock" | "dividend" | "exchangeRate" | "position" | "dividendReceived"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -738,6 +739,72 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    DividendReceived: {
+      payload: Prisma.$DividendReceivedPayload<ExtArgs>
+      fields: Prisma.DividendReceivedFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DividendReceivedFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DividendReceivedPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DividendReceivedFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DividendReceivedPayload>
+        }
+        findFirst: {
+          args: Prisma.DividendReceivedFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DividendReceivedPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DividendReceivedFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DividendReceivedPayload>
+        }
+        findMany: {
+          args: Prisma.DividendReceivedFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DividendReceivedPayload>[]
+        }
+        create: {
+          args: Prisma.DividendReceivedCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DividendReceivedPayload>
+        }
+        createMany: {
+          args: Prisma.DividendReceivedCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.DividendReceivedDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DividendReceivedPayload>
+        }
+        update: {
+          args: Prisma.DividendReceivedUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DividendReceivedPayload>
+        }
+        deleteMany: {
+          args: Prisma.DividendReceivedDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DividendReceivedUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.DividendReceivedUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DividendReceivedPayload>
+        }
+        aggregate: {
+          args: Prisma.DividendReceivedAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDividendReceived>
+        }
+        groupBy: {
+          args: Prisma.DividendReceivedGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DividendReceivedGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DividendReceivedCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DividendReceivedCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -865,6 +932,26 @@ export const PositionScalarFieldEnum = {
 export type PositionScalarFieldEnum = (typeof PositionScalarFieldEnum)[keyof typeof PositionScalarFieldEnum]
 
 
+export const DividendReceivedScalarFieldEnum = {
+  id: 'id',
+  symbol: 'symbol',
+  paymentDate: 'paymentDate',
+  exDate: 'exDate',
+  shares: 'shares',
+  currency: 'currency',
+  grossPerShare: 'grossPerShare',
+  grossAmountLocal: 'grossAmountLocal',
+  withheldLocal: 'withheldLocal',
+  exchangeRate: 'exchangeRate',
+  withheldEur: 'withheldEur',
+  netAmountEur: 'netAmountEur',
+  notes: 'notes',
+  createdAt: 'createdAt'
+} as const
+
+export type DividendReceivedScalarFieldEnum = (typeof DividendReceivedScalarFieldEnum)[keyof typeof DividendReceivedScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -926,6 +1013,15 @@ export const PositionOrderByRelevanceFieldEnum = {
 } as const
 
 export type PositionOrderByRelevanceFieldEnum = (typeof PositionOrderByRelevanceFieldEnum)[keyof typeof PositionOrderByRelevanceFieldEnum]
+
+
+export const DividendReceivedOrderByRelevanceFieldEnum = {
+  symbol: 'symbol',
+  currency: 'currency',
+  notes: 'notes'
+} as const
+
+export type DividendReceivedOrderByRelevanceFieldEnum = (typeof DividendReceivedOrderByRelevanceFieldEnum)[keyof typeof DividendReceivedOrderByRelevanceFieldEnum]
 
 
 
@@ -1097,6 +1193,7 @@ export type GlobalOmitConfig = {
   dividend?: Prisma.DividendOmit
   exchangeRate?: Prisma.ExchangeRateOmit
   position?: Prisma.PositionOmit
+  dividendReceived?: Prisma.DividendReceivedOmit
 }
 
 /* Types for Logging */

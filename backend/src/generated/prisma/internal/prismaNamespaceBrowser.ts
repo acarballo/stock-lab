@@ -55,7 +55,8 @@ export const ModelName = {
   Stock: 'Stock',
   Dividend: 'Dividend',
   ExchangeRate: 'ExchangeRate',
-  Position: 'Position'
+  Position: 'Position',
+  DividendReceived: 'DividendReceived'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -162,6 +163,26 @@ export const PositionScalarFieldEnum = {
 export type PositionScalarFieldEnum = (typeof PositionScalarFieldEnum)[keyof typeof PositionScalarFieldEnum]
 
 
+export const DividendReceivedScalarFieldEnum = {
+  id: 'id',
+  symbol: 'symbol',
+  paymentDate: 'paymentDate',
+  exDate: 'exDate',
+  shares: 'shares',
+  currency: 'currency',
+  grossPerShare: 'grossPerShare',
+  grossAmountLocal: 'grossAmountLocal',
+  withheldLocal: 'withheldLocal',
+  exchangeRate: 'exchangeRate',
+  withheldEur: 'withheldEur',
+  netAmountEur: 'netAmountEur',
+  notes: 'notes',
+  createdAt: 'createdAt'
+} as const
+
+export type DividendReceivedScalarFieldEnum = (typeof DividendReceivedScalarFieldEnum)[keyof typeof DividendReceivedScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -223,4 +244,13 @@ export const PositionOrderByRelevanceFieldEnum = {
 } as const
 
 export type PositionOrderByRelevanceFieldEnum = (typeof PositionOrderByRelevanceFieldEnum)[keyof typeof PositionOrderByRelevanceFieldEnum]
+
+
+export const DividendReceivedOrderByRelevanceFieldEnum = {
+  symbol: 'symbol',
+  currency: 'currency',
+  notes: 'notes'
+} as const
+
+export type DividendReceivedOrderByRelevanceFieldEnum = (typeof DividendReceivedOrderByRelevanceFieldEnum)[keyof typeof DividendReceivedOrderByRelevanceFieldEnum]
 

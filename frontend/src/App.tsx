@@ -4,6 +4,7 @@ import { Dashboard } from "./pages/Dashboard";
 import { Symbol } from "./pages/Symbol";
 import { Portfolio } from "./pages/Portfolio";
 import { Forex } from "./pages/Forex";
+import { DividendsReceived } from "./pages/DividendsReceived";
 
 export default function App() {
   return (
@@ -16,6 +17,7 @@ export default function App() {
             <Route path="/symbol/:symbol" element={<Symbol />} />
             <Route path="/portfolio" element={<Portfolio />} />
             <Route path="/forex" element={<Forex />} />
+            <Route path="/dividends-received" element={<DividendsReceived />} />
           </Routes>
         </main>
       </div>

@@ -66,3 +66,8 @@ export type ExchangeRate = Prisma.ExchangeRateModel
  * 
  */
 export type Position = Prisma.PositionModel
+/**
+ * Model DividendReceived
+ * 
+ */
+export type DividendReceived = Prisma.DividendReceivedModel

@@ -88,6 +88,49 @@ export interface Position {
   notes: string | null;
 }
 
+export interface DividendReceived {
+  id: number;
+  symbol: string;
+  paymentDate: string;
+  exDate: string;
+  shares: number;
+  currency: string;
+  grossPerShare: number;
+  grossAmountLocal: number;
+  withheldLocal: number;
+  exchangeRate: number;
+  withheldEur: number;
+  netAmountEur: number;
+  notes: string | null;
+}
+
+export interface DividendReceivedSummary {
+  symbol: string;
+  totalNetEur: number;
+  totalWithheld: number;
+  byYear: {
+    year: number;
+    netEur: number;
+    withheld: number;
+    payments: number;
+  }[];
+}
+
+export interface NewDividendReceived {
+  symbol: string;
+  paymentDate: string;
+  exDate: string;
+  shares: number;
+  currency: string;
+  grossPerShare: number;
+  grossAmountLocal: number;
+  withheldLocal: number;
+  exchangeRate: number;
+  withheldEur: number;
+  netAmountEur: number;
+  notes?: string;
+}
+
 export const apiClient = {
   getDashboard: () =>
     api.get<DashboardItem[]>("/dashboard").then((r) => r.data),
@@ -120,4 +163,18 @@ export const apiClient = {
     api.get<Position[]>(`/positions/${symbol}`).then((r) => r.data),
   deletePosition: (id: number) =>
     api.delete(`/positions/${id}`).then((r) => r.data),
+  getDividendsReceived: (symbol?: string) =>
+    api
+      .get<
+        DividendReceived[]
+      >("/dividends-received", { params: symbol ? { symbol } : {} })
+      .then((r) => r.data),
+  getDividendsReceivedSummary: () =>
+    api
+      .get<DividendReceivedSummary[]>("/dividends-received/summary")
+      .then((r) => r.data),
+  addDividendReceived: (data: NewDividendReceived) =>
+    api.post("/dividends-received", data).then((r) => r.data),
+  deleteDividendReceived: (id: number) =>
+    api.delete(`/dividends-received/${id}`).then((r) => r.data),
 };

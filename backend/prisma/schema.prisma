@@ -103,3 +103,31 @@ model Position {
   @@index([purchaseDate])
   @@map("positions")
 }
+
+model DividendReceived {
+  id                  Int      @id @default(autoincrement())
+  symbol              String   @db.VarChar(10)
+  paymentDate         DateTime
+  exDate              DateTime
+  shares              Decimal  @db.Decimal(10, 4)  // Acciones en cartera en esa fecha
+
+  // Divisa local (USD, GBP, etc.)
+  currency            String   @db.VarChar(3)       // "USD", "GBP"...
+  grossPerShare       Decimal  @db.Decimal(10, 6)   // Rendimiento por acción en divisa local
+  grossAmountLocal    Decimal  @db.Decimal(10, 4)   // Total bruto en divisa local
+  withheldLocal       Decimal  @db.Decimal(10, 4)   // Retención origen en divisa local
+
+  // Conversión
+  exchangeRate        Decimal  @db.Decimal(10, 6)   // Cambio aplicado (divisa local → EUR)
+
+  // Euros
+  withheldEur         Decimal  @db.Decimal(10, 4)   // Retención en destino en EUR
+  netAmountEur        Decimal  @db.Decimal(10, 4)   // Cantidad ingresada en cuenta en EUR
+
+  notes               String?  @db.VarChar(500)
+  createdAt           DateTime @default(now())
+
+  @@index([symbol])
+  @@index([paymentDate])
+  @@map("dividends_received")
+}
