@@ -86,7 +86,16 @@ export function DividendReceivedDetail({ symbol, byYear, onDeleted }: Props) {
                         Neto: €{yearSummary?.netEur.toFixed(2) ?? "—"}
                       </span>
                       <span className="text-red-400">
-                        Retención: €{yearSummary?.withheld.toFixed(2) ?? "—"}
+                        Retención: €
+                        {yearRows
+                          .reduce(
+                            (s, r) =>
+                              s +
+                              r.withheldLocal / r.exchangeRate +
+                              r.withheldEur,
+                            0,
+                          )
+                          .toFixed(2)}
                       </span>
                     </div>
                   </div>

@@ -2,6 +2,18 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDashboard } from "../hooks/useDashboard";
 
+type SortField =
+  | "symbol"
+  | "name"
+  | "sector"
+  | "price"
+  | "peRatio"
+  | "beta"
+  | "marketCap"
+  | "lastDividend"
+  | "yieldPct";
+type SortDir = "asc" | "desc";
+
 function fmt(n: number | null, decimals = 2, prefix = "") {
   if (n == null) return "—";
   return `${prefix}${n.toLocaleString("es-ES", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
@@ -14,10 +26,53 @@ function fmtMarketCap(n: number | null) {
   return `$${(n / 1e6).toFixed(2)}M`;
 }
 
+function Th({
+  label,
+  field,
+  current,
+  dir,
+  onSort,
+  right = false,
+}: {
+  label: string;
+  field: SortField;
+  current: SortField;
+  dir: SortDir;
+  onSort: (f: SortField) => void;
+  right?: boolean;
+}) {
+  const active = current === field;
+  return (
+    <th
+      onClick={() => onSort(field)}
+      className={`px-4 py-3 text-xs uppercase tracking-wide cursor-pointer select-none transition-colors hover:text-white ${
+        active ? "text-white" : "text-gray-400"
+      } ${right ? "text-right" : "text-left"}`}
+    >
+      {label}{" "}
+      <span className="text-gray-500">
+        {active ? (dir === "asc" ? "↑" : "↓") : "↕"}
+      </span>
+    </th>
+  );
+}
+
 export function Dashboard() {
   const { data, loading, error } = useDashboard();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
+  const [sortField, setSortField] = useState<SortField>("symbol");
+  const [sortDir, setSortDir] = useState<SortDir>("asc");
+
+  // Función para cambiar ordenación
+  function handleSort(field: SortField) {
+    if (sortField === field) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortField(field);
+      setSortDir("asc");
+    }
+  }
 
   const filtered = data.filter(
     (d) =>
@@ -28,6 +83,19 @@ export function Dashboard() {
 
   if (loading) return <div className="p-8 text-gray-400">Cargando...</div>;
   if (error) return <div className="p-8 text-red-400">{error}</div>;
+
+  const sorted = [...filtered].sort((a, b) => {
+    const valA = a[sortField] ?? (sortDir === "asc" ? Infinity : -Infinity);
+    const valB = b[sortField] ?? (sortDir === "asc" ? Infinity : -Infinity);
+    if (typeof valA === "string" && typeof valB === "string") {
+      return sortDir === "asc"
+        ? valA.localeCompare(valB)
+        : valB.localeCompare(valA);
+    }
+    return sortDir === "asc"
+      ? (valA as number) - (valB as number)
+      : (valB as number) - (valA as number);
+  });
 
   return (
     <div className="p-6">
@@ -45,20 +113,81 @@ export function Dashboard() {
       <div className="overflow-x-auto rounded-xl border border-gray-700">
         <table className="w-full text-sm">
           <thead>
-            <tr className="bg-gray-800 text-gray-400 text-xs uppercase tracking-wide">
-              <th className="px-4 py-3 text-left">Símbolo</th>
-              <th className="px-4 py-3 text-left">Empresa</th>
-              <th className="px-4 py-3 text-left">Sector</th>
-              <th className="px-4 py-3 text-right">Precio</th>
-              <th className="px-4 py-3 text-right">P/E</th>
-              <th className="px-4 py-3 text-right">Beta</th>
-              <th className="px-4 py-3 text-right">Market Cap</th>
-              <th className="px-4 py-3 text-right">Dividendo</th>
-              <th className="px-4 py-3 text-right">Yield %</th>
+            <tr className="bg-gray-800">
+              <Th
+                label="Símbolo"
+                field="symbol"
+                current={sortField}
+                dir={sortDir}
+                onSort={handleSort}
+              />
+              <Th
+                label="Empresa"
+                field="name"
+                current={sortField}
+                dir={sortDir}
+                onSort={handleSort}
+              />
+              <Th
+                label="Sector"
+                field="sector"
+                current={sortField}
+                dir={sortDir}
+                onSort={handleSort}
+              />
+              <Th
+                label="Precio"
+                field="price"
+                current={sortField}
+                dir={sortDir}
+                onSort={handleSort}
+                right
+              />
+              <Th
+                label="P/E"
+                field="peRatio"
+                current={sortField}
+                dir={sortDir}
+                onSort={handleSort}
+                right
+              />
+              <Th
+                label="Beta"
+                field="beta"
+                current={sortField}
+                dir={sortDir}
+                onSort={handleSort}
+                right
+              />
+              <Th
+                label="Market Cap"
+                field="marketCap"
+                current={sortField}
+                dir={sortDir}
+                onSort={handleSort}
+                right
+              />
+              <Th
+                label="Dividendo"
+                field="lastDividend"
+                current={sortField}
+                dir={sortDir}
+                onSort={handleSort}
+                right
+              />
+              <Th
+                label="Yield %"
+                field="yieldPct"
+                current={sortField}
+                dir={sortDir}
+                onSort={handleSort}
+                right
+              />
             </tr>
           </thead>
+
           <tbody>
-            {filtered.map((d, i) => (
+            {sorted.map((d, i) => (
               <tr
                 key={d.symbol}
                 onClick={() => navigate(`/symbol/${d.symbol}`)}
@@ -66,22 +195,32 @@ export function Dashboard() {
                   i % 2 === 0 ? "bg-gray-900" : "bg-gray-850"
                 }`}
               >
-                <td className="px-4 py-3 font-bold text-indigo-400">{d.symbol}</td>
+                <td className="px-4 py-3 font-bold text-indigo-400">
+                  {d.symbol}
+                </td>
                 <td className="px-4 py-3 text-gray-300">{d.name ?? "—"}</td>
                 <td className="px-4 py-3 text-gray-400">{d.sector ?? "—"}</td>
                 <td className="px-4 py-3 text-right text-white font-medium">
                   {fmt(d.price, 2, "$")}
                 </td>
-                <td className="px-4 py-3 text-right text-gray-300">{fmt(d.peRatio)}</td>
-                <td className="px-4 py-3 text-right text-gray-300">{fmt(d.beta)}</td>
-                <td className="px-4 py-3 text-right text-gray-300">{fmtMarketCap(d.marketCap)}</td>
+                <td className="px-4 py-3 text-right text-gray-300">
+                  {fmt(d.peRatio)}
+                </td>
+                <td className="px-4 py-3 text-right text-gray-300">
+                  {fmt(d.beta)}
+                </td>
+                <td className="px-4 py-3 text-right text-gray-300">
+                  {fmtMarketCap(d.marketCap)}
+                </td>
                 <td className="px-4 py-3 text-right text-gray-300">
                   {d.lastDividend ? `$${d.lastDividend.toFixed(4)}` : "—"}
                 </td>
                 <td className="px-4 py-3 text-right">
                   <span
                     className={
-                      d.yieldPct && d.yieldPct > 0 ? "text-green-400 font-medium" : "text-gray-400"
+                      d.yieldPct && d.yieldPct > 0
+                        ? "text-green-400 font-medium"
+                        : "text-gray-400"
                     }
                   >
                     {fmt(d.yieldPct, 2, "")}%

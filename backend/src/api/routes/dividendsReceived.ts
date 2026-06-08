@@ -69,7 +69,7 @@ export async function dividendsReceivedRoutes(app: FastifyInstance) {
 
         bySymbol[symbol].totalNetEur += Number(r.netAmountEur);
         bySymbol[symbol].totalWithheld +=
-          Number(r.withheldEur) + Number(r.withheldLocal) * Number(r.exchangeRate);
+          Number(r.withheldEur) + Number(r.withheldLocal) / Number(r.exchangeRate);
         bySymbol[symbol].byYear[year].netEur += Number(r.netAmountEur);
         bySymbol[symbol].byYear[year].withheld += Number(r.withheldEur);
         bySymbol[symbol].byYear[year].payments += 1;
