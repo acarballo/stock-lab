@@ -2,6 +2,13 @@ import axios from "axios";
 
 const api = axios.create({ baseURL: "/api" });
 
+export interface SymbolSearchResult {
+  symbol: string;
+  name: string;
+  exchange: string | null;
+  type: string | null;
+}
+
 export interface SymbolSummary {
   symbol: string;
   name: string | null;
@@ -155,6 +162,19 @@ export const apiClient = {
         {} as Record<string, string | null>,
       ),
     ),
+  addSymbol: (symbol: string) =>
+    api
+      .post<{
+        symbol: string;
+        name: string;
+        active: boolean;
+        message: string;
+      }>("/symbols", { symbol })
+      .then((r) => r.data),
+  searchSymbols: (q: string) =>
+    api
+      .get<SymbolSearchResult[]>("/symbols/search", { params: { q } })
+      .then((r) => r.data),
   getPortfolio: () =>
     api.get<PositionSummary[]>("/positions/summary").then((r) => r.data),
   addPosition: (data: NewPosition) =>

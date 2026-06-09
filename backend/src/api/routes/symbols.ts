@@ -105,6 +105,49 @@ export async function symbolRoutes(app: FastifyInstance) {
     },
   );
 
+  // GET /symbols/search?q=apple
+  app.get(
+    "/search",
+    {
+      schema: {
+        summary: "Buscar símbolos en Yahoo Finance",
+        tags: ["Symbols"],
+        querystring: {
+          type: "object",
+          required: ["q"],
+          properties: {
+            q: { type: "string", description: "Nombre o símbolo a buscar" },
+          },
+        },
+      },
+    },
+    async (req, reply) => {
+      const { q } = req.query as { q: string };
+
+      if (q.trim().length < 2) {
+        return reply.status(400).send({ error: "Mínimo 2 caracteres" });
+      }
+
+      try {
+        const results = await yahooFinance.search(q, { newsCount: 0 });
+
+        const quotes = (results.quotes ?? [])
+          .filter((r: any) => r.quoteType === "EQUITY")
+          .slice(0, 8)
+          .map((r: any) => ({
+            symbol: r.symbol,
+            name: r.longname ?? r.shortname ?? r.symbol,
+            exchange: r.exchange ?? null,
+            type: r.quoteType ?? null,
+          }));
+
+        return quotes;
+      } catch (err) {
+        return reply.status(500).send({ error: "Error buscando en Yahoo Finance" });
+      }
+    },
+  );
+
   // POST /symbols
   app.post(
     "/",

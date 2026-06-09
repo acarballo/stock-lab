@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDashboard } from "../hooks/useDashboard";
+import { SymbolSearch } from "../components/SymbolSearch";
 
 type SortField =
   | "symbol"
@@ -13,6 +14,10 @@ type SortField =
   | "lastDividend"
   | "yieldPct";
 type SortDir = "asc" | "desc";
+
+function reload() {
+  window.location.reload();
+}
 
 function fmt(n: number | null, decimals = 2, prefix = "") {
   if (n == null) return "—";
@@ -101,13 +106,21 @@ export function Dashboard() {
     <div className="p-6">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-white text-2xl font-bold">Dashboard</h1>
-        <input
-          type="text"
-          placeholder="Buscar símbolo, empresa o sector..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="bg-gray-800 text-white text-sm rounded-lg px-4 py-2 w-72 outline-none border border-gray-700 focus:border-indigo-500"
-        />
+        <div className="flex items-center gap-3">
+          <SymbolSearch
+            onAdded={() => {
+              // Recarga los datos sin recargar la página
+              apiClient.getDashboard().then(setData);
+            }}
+          />
+          <input
+            type="text"
+            placeholder="Filtrar..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="bg-gray-800 text-white text-sm rounded-lg px-4 py-2 w-48 outline-none border border-gray-700 focus:border-indigo-500"
+          />
+        </div>
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-gray-700">
