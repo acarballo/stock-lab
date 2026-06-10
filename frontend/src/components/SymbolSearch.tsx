@@ -66,6 +66,12 @@ export function SymbolSearch({ onAdded }: SymbolSearchProps) {
       setAdded((prev) => [...prev, symbol]);
       onAdded();
     } catch (err: any) {
+      console.log(
+        "Error completo:",
+        err,
+        err.response?.status,
+        err.response?.data,
+      );
       setError(err.response?.data?.error ?? `Error añadiendo ${symbol}`);
     } finally {
       setAdding(null);

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDashboard } from "../hooks/useDashboard";
 import { SymbolSearch } from "../components/SymbolSearch";
+import { apiClient } from "../lib/api";
 
 type SortField =
   | "symbol"
@@ -15,9 +16,11 @@ type SortField =
   | "yieldPct";
 type SortDir = "asc" | "desc";
 
+/*
 function reload() {
   window.location.reload();
 }
+*/
 
 function fmt(n: number | null, decimals = 2, prefix = "") {
   if (n == null) return "—";
@@ -69,6 +72,10 @@ export function Dashboard() {
   const [sortField, setSortField] = useState<SortField>("symbol");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
 
+  function reload() {
+    window.location.reload();
+  }
+
   // Función para cambiar ordenación
   function handleSort(field: SortField) {
     if (sortField === field) {
@@ -107,12 +114,7 @@ export function Dashboard() {
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-white text-2xl font-bold">Dashboard</h1>
         <div className="flex items-center gap-3">
-          <SymbolSearch
-            onAdded={() => {
-              // Recarga los datos sin recargar la página
-              apiClient.getDashboard().then(setData);
-            }}
-          />
+          <SymbolSearch onAdded={reload} />
           <input
             type="text"
             placeholder="Filtrar..."
