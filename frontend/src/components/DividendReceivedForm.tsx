@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { apiClient } from "../lib/api";
-import type { SymbolSummary } from "../lib/api";
+import type { PositionSummary } from "../lib/api";
 
 interface Props {
   onSuccess: () => void;
@@ -26,13 +26,13 @@ const initial = {
 
 export function DividendReceivedForm({ onSuccess, onCancel }: Props) {
   const [form, setForm] = useState(initial);
-  const [symbols, setSymbols] = useState<SymbolSummary[]>([]);
+  const [symbols, setSymbols] = useState<PositionSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     apiClient
-      .getSymbols()
+      .getPortfolio()
       .then(setSymbols)
       .catch(() => {});
   }, []);
@@ -121,11 +121,13 @@ export function DividendReceivedForm({ onSuccess, onCancel }: Props) {
                 className={inputClass}
               >
                 <option value="">Seleccionar...</option>
-                {symbols.map((s) => (
-                  <option key={s.symbol} value={s.symbol}>
-                    {s.symbol}
-                  </option>
-                ))}
+                {symbols
+                  .filter((s) => !s.fullySold) // Solo los que tienen acciones en cartera
+                  .map((s) => (
+                    <option key={s.symbol} value={s.symbol}>
+                      {s.symbol}
+                    </option>
+                  ))}
               </select>
             </div>
             <div className="space-y-1">
