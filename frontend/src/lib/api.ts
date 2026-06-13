@@ -70,6 +70,11 @@ export interface PositionSummary {
   plEur: number | null;
   plPct: number | null;
   fullySold: boolean;
+  totalDivEur: number;
+  divPayments: number;
+  lastDivEur: number | null;
+  lastDivDate: string | null;
+  yieldReal: number | null;
 }
 
 export interface NewPosition {

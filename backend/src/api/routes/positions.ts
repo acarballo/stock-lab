@@ -96,6 +96,25 @@ export async function positionRoutes(app: FastifyInstance) {
             select: { rate: true },
           });
 
+          const totalDividendsReceived = await prisma.dividendReceived.aggregate({
+            where: { symbol: g.symbol },
+            _sum: { netAmountEur: true },
+            _count: { id: true },
+          });
+
+          const lastDividendReceived = await prisma.dividendReceived.findFirst({
+            where: { symbol: g.symbol },
+            orderBy: { paymentDate: "desc" },
+            select: { netAmountEur: true, paymentDate: true },
+          });
+
+          const totalDivEur = Number(totalDividendsReceived._sum.netAmountEur ?? 0);
+          const divPayments = totalDividendsReceived._count.id;
+          const yieldReal =
+            g.totalInvestedEur > 0
+              ? Math.round((totalDivEur / g.totalInvestedEur) * 10000) / 100
+              : null;
+
           const currentPriceUsd = lastQuote ? Number(lastQuote.close) : null;
           const usdEurRate = lastForex ? Number(lastForex.rate) : null;
           const currentPriceEur =
@@ -131,6 +150,13 @@ export async function positionRoutes(app: FastifyInstance) {
             plEur: plEur ? Math.round(plEur * 100) / 100 : null,
             plPct,
             fullySold: g.totalShares <= 0,
+            totalDivEur: Math.round(totalDivEur * 100) / 100,
+            divPayments,
+            lastDivEur: lastDividendReceived
+              ? Math.round(Number(lastDividendReceived.netAmountEur) * 100) / 100
+              : null,
+            lastDivDate: lastDividendReceived?.paymentDate ?? null,
+            yieldReal,
           };
         }),
       );

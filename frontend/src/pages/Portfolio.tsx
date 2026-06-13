@@ -35,6 +35,7 @@ export function Portfolio() {
   const totalValue = data.reduce((s, p) => s + (p.currentValueEur ?? 0), 0);
   const totalPL = totalValue - totalInvested;
   const totalPLPct = totalInvested > 0 ? (totalPL / totalInvested) * 100 : 0;
+  const totalDivEur = data.reduce((s, p) => s + p.totalDivEur, 0);
 
   if (loading) return <div className="p-8 text-gray-400">Cargando...</div>;
 
@@ -52,7 +53,7 @@ export function Portfolio() {
       </div>
 
       {/* Totales */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         <StatCard label="Invertido" value={`€${totalInvested.toFixed(2)}`} />
         <StatCard label="Valor actual" value={`€${totalValue.toFixed(2)}`} />
         <StatCard
@@ -64,6 +65,11 @@ export function Portfolio() {
           label="P&L %"
           value={`${totalPLPct.toFixed(2)}%`}
           positive={totalPLPct >= 0}
+        />
+        <StatCard
+          label="Dividendos cobrados"
+          value={`€${totalDivEur.toFixed(2)}`}
+          positive={totalDivEur > 0}
         />
       </div>
 
@@ -83,6 +89,8 @@ export function Portfolio() {
               <th className="px-4 py-3 text-right">P&L €</th>
               <th className="px-4 py-3 text-right">P&L %</th>
               <th className="px-4 py-3 text-right">USD/EUR</th>
+              <th className="px-4 py-3 text-right">Div. cobrado €</th>
+              <th className="px-4 py-3 text-right">Yield real %</th>
             </tr>
           </thead>
           <tbody>
@@ -155,6 +163,20 @@ export function Portfolio() {
                   </td>
                   <td className="px-4 py-3 text-right text-gray-400">
                     {p.usdEurRate?.toFixed(4) ?? "—"}
+                  </td>
+                  <td className="px-4 py-3 text-right text-green-400">
+                    {p.totalDivEur > 0 ? `€${p.totalDivEur.toFixed(2)}` : "—"}
+                  </td>
+                  <td
+                    className={`px-4 py-3 text-right font-medium ${
+                      p.yieldReal == null
+                        ? "text-gray-400"
+                        : p.yieldReal > 0
+                          ? "text-green-400"
+                          : "text-gray-400"
+                    }`}
+                  >
+                    {p.yieldReal != null ? `${p.yieldReal.toFixed(2)}%` : "—"}
                   </td>
                 </tr>
 
