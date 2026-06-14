@@ -40,7 +40,7 @@ export function PositionDetail({ symbol, onDeleted }: PositionDetailProps) {
     return (
       <tr>
         <td
-          colSpan={12}
+          colSpan={13}
           className="px-6 py-3 bg-gray-800/50 text-gray-500 text-sm text-center"
         >
           Cargando operaciones...
@@ -51,7 +51,7 @@ export function PositionDetail({ symbol, onDeleted }: PositionDetailProps) {
 
   return (
     <tr>
-      <td colSpan={12} className="p-0 bg-gray-800/40">
+      <td colSpan={13} className="p-0 bg-gray-800/40">
         <div className="px-8 py-3 border-t border-gray-700/50">
           {/* Cabecera del detalle */}
           <p className="text-gray-400 text-xs uppercase tracking-wide mb-2">

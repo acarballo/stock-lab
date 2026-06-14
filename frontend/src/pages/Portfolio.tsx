@@ -36,6 +36,9 @@ export function Portfolio() {
   const totalPL = totalValue - totalInvested;
   const totalPLPct = totalInvested > 0 ? (totalPL / totalInvested) * 100 : 0;
   const totalDivEur = data.reduce((s, p) => s + p.totalDivEur, 0);
+  const totalReturnEur = data.reduce((s, p) => s + p.totalReturnEur, 0);
+  const totalReturnPct =
+    totalInvested > 0 ? (totalReturnEur / totalInvested) * 100 : 0;
 
   if (loading) return <div className="p-8 text-gray-400">Cargando...</div>;
 
@@ -53,7 +56,7 @@ export function Portfolio() {
       </div>
 
       {/* Totales */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
         <StatCard label="Invertido" value={`€${totalInvested.toFixed(2)}`} />
         <StatCard label="Valor actual" value={`€${totalValue.toFixed(2)}`} />
         <StatCard
@@ -70,6 +73,12 @@ export function Portfolio() {
           label="Dividendos cobrados"
           value={`€${totalDivEur.toFixed(2)}`}
           positive={totalDivEur > 0}
+        />
+        <StatCard
+          label="Retorno total"
+          value={`${totalReturnPct >= 0 ? "+" : ""}${totalReturnPct.toFixed(2)}%`}
+          sub={`€${totalReturnEur.toFixed(2)}`}
+          positive={totalReturnPct >= 0}
         />
       </div>
 
@@ -91,6 +100,7 @@ export function Portfolio() {
               <th className="px-4 py-3 text-right">USD/EUR</th>
               <th className="px-4 py-3 text-right">Div. cobrado €</th>
               <th className="px-4 py-3 text-right">Yield real %</th>
+              <th className="px-4 py-3 text-right">Retorno total %</th>
             </tr>
           </thead>
           <tbody>
@@ -177,6 +187,19 @@ export function Portfolio() {
                     }`}
                   >
                     {p.yieldReal != null ? `${p.yieldReal.toFixed(2)}%` : "—"}
+                  </td>
+                  <td
+                    className={`px-4 py-3 text-right font-medium ${
+                      p.totalReturnPct == null
+                        ? "text-gray-400"
+                        : p.totalReturnPct >= 0
+                          ? "text-green-400"
+                          : "text-red-400"
+                    }`}
+                  >
+                    {p.totalReturnPct != null
+                      ? `${p.totalReturnPct >= 0 ? "+" : ""}${p.totalReturnPct.toFixed(2)}%`
+                      : "—"}
                   </td>
                 </tr>
 

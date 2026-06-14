@@ -135,6 +135,10 @@ export async function positionRoutes(app: FastifyInstance) {
               ? Math.round((plEur / netInvestedEur) * 10000) / 100
               : null;
 
+          const totalReturnEur = (plEur ?? 0) + totalDivEur;
+          const totalReturnPct =
+            netInvestedEur > 0 ? Math.round((totalReturnEur / netInvestedEur) * 10000) / 100 : null;
+
           return {
             symbol: g.symbol,
             buys: g.buys,
@@ -157,6 +161,8 @@ export async function positionRoutes(app: FastifyInstance) {
               : null,
             lastDivDate: lastDividendReceived?.paymentDate ?? null,
             yieldReal,
+            totalReturnEur: Math.round(totalReturnEur * 100) / 100,
+            totalReturnPct,
           };
         }),
       );

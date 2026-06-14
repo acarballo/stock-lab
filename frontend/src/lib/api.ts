@@ -75,6 +75,8 @@ export interface PositionSummary {
   lastDivEur: number | null;
   lastDivDate: string | null;
   yieldReal: number | null;
+  totalReturnEur: number;
+  totalReturnPct: number | null;
 }
 
 export interface NewPosition {
