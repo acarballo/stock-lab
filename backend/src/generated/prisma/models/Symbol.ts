@@ -71,6 +71,7 @@ export type SymbolMinAggregateOutputType = {
   symbol: string | null
   name: string | null
   active: boolean | null
+  currency: string | null
   createdAt: Date | null
   sector: string | null
   industry: string | null
@@ -103,6 +104,7 @@ export type SymbolMaxAggregateOutputType = {
   symbol: string | null
   name: string | null
   active: boolean | null
+  currency: string | null
   createdAt: Date | null
   sector: string | null
   industry: string | null
@@ -135,6 +137,7 @@ export type SymbolCountAggregateOutputType = {
   symbol: number
   name: number
   active: number
+  currency: number
   createdAt: number
   sector: number
   industry: number
@@ -209,6 +212,7 @@ export type SymbolMinAggregateInputType = {
   symbol?: true
   name?: true
   active?: true
+  currency?: true
   createdAt?: true
   sector?: true
   industry?: true
@@ -241,6 +245,7 @@ export type SymbolMaxAggregateInputType = {
   symbol?: true
   name?: true
   active?: true
+  currency?: true
   createdAt?: true
   sector?: true
   industry?: true
@@ -273,6 +278,7 @@ export type SymbolCountAggregateInputType = {
   symbol?: true
   name?: true
   active?: true
+  currency?: true
   createdAt?: true
   sector?: true
   industry?: true
@@ -392,6 +398,7 @@ export type SymbolGroupByOutputType = {
   symbol: string
   name: string | null
   active: boolean
+  currency: string | null
   createdAt: Date
   sector: string | null
   industry: string | null
@@ -447,6 +454,7 @@ export type SymbolWhereInput = {
   symbol?: Prisma.StringFilter<"Symbol"> | string
   name?: Prisma.StringNullableFilter<"Symbol"> | string | null
   active?: Prisma.BoolFilter<"Symbol"> | boolean
+  currency?: Prisma.StringNullableFilter<"Symbol"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Symbol"> | Date | string
   sector?: Prisma.StringNullableFilter<"Symbol"> | string | null
   industry?: Prisma.StringNullableFilter<"Symbol"> | string | null
@@ -479,6 +487,7 @@ export type SymbolOrderByWithRelationInput = {
   symbol?: Prisma.SortOrder
   name?: Prisma.SortOrderInput | Prisma.SortOrder
   active?: Prisma.SortOrder
+  currency?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   sector?: Prisma.SortOrderInput | Prisma.SortOrder
   industry?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -515,6 +524,7 @@ export type SymbolWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.SymbolWhereInput | Prisma.SymbolWhereInput[]
   name?: Prisma.StringNullableFilter<"Symbol"> | string | null
   active?: Prisma.BoolFilter<"Symbol"> | boolean
+  currency?: Prisma.StringNullableFilter<"Symbol"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Symbol"> | Date | string
   sector?: Prisma.StringNullableFilter<"Symbol"> | string | null
   industry?: Prisma.StringNullableFilter<"Symbol"> | string | null
@@ -547,6 +557,7 @@ export type SymbolOrderByWithAggregationInput = {
   symbol?: Prisma.SortOrder
   name?: Prisma.SortOrderInput | Prisma.SortOrder
   active?: Prisma.SortOrder
+  currency?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   sector?: Prisma.SortOrderInput | Prisma.SortOrder
   industry?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -587,6 +598,7 @@ export type SymbolScalarWhereWithAggregatesInput = {
   symbol?: Prisma.StringWithAggregatesFilter<"Symbol"> | string
   name?: Prisma.StringNullableWithAggregatesFilter<"Symbol"> | string | null
   active?: Prisma.BoolWithAggregatesFilter<"Symbol"> | boolean
+  currency?: Prisma.StringNullableWithAggregatesFilter<"Symbol"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Symbol"> | Date | string
   sector?: Prisma.StringNullableWithAggregatesFilter<"Symbol"> | string | null
   industry?: Prisma.StringNullableWithAggregatesFilter<"Symbol"> | string | null
@@ -618,6 +630,7 @@ export type SymbolCreateInput = {
   symbol: string
   name?: string | null
   active?: boolean
+  currency?: string | null
   createdAt?: Date | string
   sector?: string | null
   industry?: string | null
@@ -650,6 +663,7 @@ export type SymbolUncheckedCreateInput = {
   symbol: string
   name?: string | null
   active?: boolean
+  currency?: string | null
   createdAt?: Date | string
   sector?: string | null
   industry?: string | null
@@ -681,6 +695,7 @@ export type SymbolUpdateInput = {
   symbol?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  currency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   sector?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -713,6 +728,7 @@ export type SymbolUncheckedUpdateInput = {
   symbol?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  currency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   sector?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -745,6 +761,7 @@ export type SymbolCreateManyInput = {
   symbol: string
   name?: string | null
   active?: boolean
+  currency?: string | null
   createdAt?: Date | string
   sector?: string | null
   industry?: string | null
@@ -776,6 +793,7 @@ export type SymbolUpdateManyMutationInput = {
   symbol?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  currency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   sector?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -808,6 +826,7 @@ export type SymbolUncheckedUpdateManyInput = {
   symbol?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  currency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   sector?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   industry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -846,6 +865,7 @@ export type SymbolCountOrderByAggregateInput = {
   symbol?: Prisma.SortOrder
   name?: Prisma.SortOrder
   active?: Prisma.SortOrder
+  currency?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   sector?: Prisma.SortOrder
   industry?: Prisma.SortOrder
@@ -898,6 +918,7 @@ export type SymbolMaxOrderByAggregateInput = {
   symbol?: Prisma.SortOrder
   name?: Prisma.SortOrder
   active?: Prisma.SortOrder
+  currency?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   sector?: Prisma.SortOrder
   industry?: Prisma.SortOrder
@@ -930,6 +951,7 @@ export type SymbolMinOrderByAggregateInput = {
   symbol?: Prisma.SortOrder
   name?: Prisma.SortOrder
   active?: Prisma.SortOrder
+  currency?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   sector?: Prisma.SortOrder
   industry?: Prisma.SortOrder
@@ -1036,6 +1058,7 @@ export type SymbolSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   symbol?: boolean
   name?: boolean
   active?: boolean
+  currency?: boolean
   createdAt?: boolean
   sector?: boolean
   industry?: boolean
@@ -1070,6 +1093,7 @@ export type SymbolSelectScalar = {
   symbol?: boolean
   name?: boolean
   active?: boolean
+  currency?: boolean
   createdAt?: boolean
   sector?: boolean
   industry?: boolean
@@ -1097,7 +1121,7 @@ export type SymbolSelectScalar = {
   profileUpdatedAt?: boolean
 }
 
-export type SymbolOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "symbol" | "name" | "active" | "createdAt" | "sector" | "industry" | "description" | "employees" | "website" | "country" | "exchange" | "marketCap" | "peRatio" | "pegRatio" | "beta" | "fiftyTwoWeekHigh" | "fiftyTwoWeekLow" | "dividendYield" | "payoutRatio" | "revenuePerShare" | "returnOnEquity" | "debtToEquity" | "currentRatio" | "grossMargin" | "operatingMargin" | "profitMargin" | "frequency" | "profileUpdatedAt", ExtArgs["result"]["symbol"]>
+export type SymbolOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "symbol" | "name" | "active" | "currency" | "createdAt" | "sector" | "industry" | "description" | "employees" | "website" | "country" | "exchange" | "marketCap" | "peRatio" | "pegRatio" | "beta" | "fiftyTwoWeekHigh" | "fiftyTwoWeekLow" | "dividendYield" | "payoutRatio" | "revenuePerShare" | "returnOnEquity" | "debtToEquity" | "currentRatio" | "grossMargin" | "operatingMargin" | "profitMargin" | "frequency" | "profileUpdatedAt", ExtArgs["result"]["symbol"]>
 
 export type $SymbolPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Symbol"
@@ -1107,6 +1131,7 @@ export type $SymbolPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     symbol: string
     name: string | null
     active: boolean
+    currency: string | null
     createdAt: Date
     sector: string | null
     industry: string | null
@@ -1505,6 +1530,7 @@ export interface SymbolFieldRefs {
   readonly symbol: Prisma.FieldRef<"Symbol", 'String'>
   readonly name: Prisma.FieldRef<"Symbol", 'String'>
   readonly active: Prisma.FieldRef<"Symbol", 'Boolean'>
+  readonly currency: Prisma.FieldRef<"Symbol", 'String'>
   readonly createdAt: Prisma.FieldRef<"Symbol", 'DateTime'>
   readonly sector: Prisma.FieldRef<"Symbol", 'String'>
   readonly industry: Prisma.FieldRef<"Symbol", 'String'>

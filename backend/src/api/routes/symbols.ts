@@ -2,6 +2,7 @@ import { FastifyInstance } from "fastify";
 import YahooFinance from "yahoo-finance2";
 import { prisma } from "../../db/prismaClient";
 import { symbolParamSchema } from "../schemas";
+import axios from "axios";
 
 const yahooFinance = new YahooFinance();
 
@@ -216,11 +217,20 @@ export async function symbolRoutes(app: FastifyInstance) {
         });
       }
 
-      // Buscar nombre en Yahoo Finance
+      // Buscar nombre y divisa en Yahoo Finance
       let name: string | null = null;
+      let currency = "USD";
+
       try {
-        const quote = await yahooFinance.quote(upper);
-        name = (quote as any).longName ?? (quote as any).shortName ?? null;
+        const url = `https://query1.finance.yahoo.com/v8/finance/chart/${upper}`;
+        const { data } = await axios.get(url, {
+          params: { interval: "1d", range: "1d" },
+          headers: { "User-Agent": "Mozilla/5.0" },
+        });
+
+        const meta = data?.chart?.result?.[0]?.meta;
+        name = meta?.longName ?? meta?.shortName ?? null;
+        currency = meta?.currency ?? "USD";
       } catch {
         // Si Yahoo no lo encuentra continuamos sin nombre
       }
@@ -232,7 +242,7 @@ export async function symbolRoutes(app: FastifyInstance) {
       }
 
       const created = await prisma.symbol.create({
-        data: { symbol: upper, name, active: true },
+        data: { symbol: upper, name, active: true, currency },
       });
 
       return reply.status(201).send({

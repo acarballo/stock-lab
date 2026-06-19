@@ -24,6 +24,7 @@ export interface DashboardItem {
   symbol: string;
   name: string | null;
   sector: string | null;
+  currency: string;
   price: number | null;
   lastUpdated: string | null;
   peRatio: number | null;
@@ -77,6 +78,9 @@ export interface PositionSummary {
   yieldReal: number | null;
   totalReturnEur: number;
   totalReturnPct: number | null;
+  currency: string;
+  currentPriceRaw: number | null;
+  currentPriceEur: number | null;
 }
 
 export interface NewPosition {

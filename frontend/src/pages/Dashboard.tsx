@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useDashboard } from "../hooks/useDashboard";
 import { SymbolSearch } from "../components/SymbolSearch";
 import { apiClient } from "../lib/api";
+import { formatPrice } from "../lib/currency";
 
 type SortField =
   | "symbol"
@@ -216,7 +217,7 @@ export function Dashboard() {
                 <td className="px-4 py-3 text-gray-300">{d.name ?? "—"}</td>
                 <td className="px-4 py-3 text-gray-400">{d.sector ?? "—"}</td>
                 <td className="px-4 py-3 text-right text-white font-medium">
-                  {fmt(d.price, 2, "$")}
+                  {formatPrice(d.price, d.currency)}
                 </td>
                 <td className="px-4 py-3 text-right text-gray-300">
                   {fmt(d.peRatio)}

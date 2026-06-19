@@ -84,6 +84,13 @@ export async function positionRoutes(app: FastifyInstance) {
       // Enriquecer con precio actual y calcular P&L
       const result = await Promise.all(
         Object.values(grouped).map(async (g) => {
+          const symbolData = await prisma.symbol.findUnique({
+            where: { symbol: g.symbol },
+            select: { currency: true },
+          });
+
+          const currency = symbolData?.currency ?? "USD";
+
           const lastQuote = await prisma.stock.findFirst({
             where: { symbol: g.symbol },
             orderBy: { timestamp: "desc" },
@@ -115,10 +122,27 @@ export async function positionRoutes(app: FastifyInstance) {
               ? Math.round((totalDivEur / g.totalInvestedEur) * 10000) / 100
               : null;
 
-          const currentPriceUsd = lastQuote ? Number(lastQuote.close) : null;
+          const currentPriceRaw = lastQuote ? Number(lastQuote.close) : null;
           const usdEurRate = lastForex ? Number(lastForex.rate) : null;
-          const currentPriceEur =
-            currentPriceUsd && usdEurRate ? currentPriceUsd * usdEurRate : null;
+
+          let currentPriceEur: number | null = null;
+          if (currentPriceRaw !== null) {
+            if (currency === "EUR") {
+              currentPriceEur = currentPriceRaw;
+            } else if (currency === "GBX") {
+              // Buscar GBP/EUR en base de datos
+              const gbpForex = await prisma.exchangeRate.findFirst({
+                where: { base: "GBP", quote: "EUR" },
+                orderBy: { date: "desc" },
+                select: { rate: true },
+              });
+              const gbpEurRate = gbpForex ? Number(gbpForex.rate) : null;
+              currentPriceEur = gbpEurRate ? (currentPriceRaw / 100) * gbpEurRate : null;
+            } else {
+              // USD u otras divisas → convertir con USD/EUR
+              currentPriceEur = usdEurRate ? currentPriceRaw * usdEurRate : null;
+            }
+          }
 
           // Valor actual de las acciones que quedan en cartera
           const currentValueEur =
@@ -148,7 +172,8 @@ export async function positionRoutes(app: FastifyInstance) {
             totalRecoveredEur: Math.round(g.totalRecoveredEur * 100) / 100,
             totalCost: Math.round(g.totalCost * 100) / 100,
             netInvestedEur: Math.round(netInvestedEur * 100) / 100,
-            currentPriceUsd,
+            currentPriceRaw,
+            currentPriceEur: currentPriceEur ? Math.round(currentPriceEur * 100) / 100 : null,
             usdEurRate,
             currentValueEur: currentValueEur ? Math.round(currentValueEur * 100) / 100 : null,
             plEur: plEur ? Math.round(plEur * 100) / 100 : null,

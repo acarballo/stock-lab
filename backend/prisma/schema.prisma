@@ -12,6 +12,7 @@ model Symbol {
   symbol      String   @db.VarChar(10) @unique
   name        String?  @db.VarChar(100)
   active      Boolean  @default(true)
+  currency    String?  @db.VarChar(3) @default("USD") // "USD", "EUR", "GBP"...
   createdAt   DateTime @default(now())
   
   // Perfil de empresa

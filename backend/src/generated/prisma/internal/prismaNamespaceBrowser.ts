@@ -80,6 +80,7 @@ export const SymbolScalarFieldEnum = {
   symbol: 'symbol',
   name: 'name',
   active: 'active',
+  currency: 'currency',
   createdAt: 'createdAt',
   sector: 'sector',
   industry: 'industry',
@@ -202,6 +203,7 @@ export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 export const SymbolOrderByRelevanceFieldEnum = {
   symbol: 'symbol',
   name: 'name',
+  currency: 'currency',
   sector: 'sector',
   industry: 'industry',
   description: 'description',

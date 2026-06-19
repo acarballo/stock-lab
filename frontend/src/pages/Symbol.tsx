@@ -4,6 +4,7 @@ import { PriceChart } from "../components/PriceChart";
 import { StatCard } from "../components/StatCard";
 import { useEffect, useState } from "react";
 import { apiClient } from "../lib/api";
+import { formatPrice } from "../lib/currency";
 
 export function Symbol() {
   const { symbol = "" } = useParams();
@@ -33,20 +34,27 @@ export function Symbol() {
 
       {profile && (
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
-          <StatCard label="Precio" value={lastQuote ? `$${lastQuote.close.toFixed(2)}` : "—"} />
+          <StatCard
+            label="Precio"
+            value={formatPrice(lastQuote?.close ?? null, profile?.currency)}
+          />
           <StatCard label="P/E" value={profile.peRatio?.toFixed(2) ?? "—"} />
           <StatCard label="Beta" value={profile.beta?.toFixed(2) ?? "—"} />
           <StatCard
             label="Div. Yield"
-            value={profile.dividendYield ? `${(profile.dividendYield * 100).toFixed(2)}%` : "—"}
+            value={
+              profile.dividendYield
+                ? `${(profile.dividendYield * 100).toFixed(2)}%`
+                : "—"
+            }
           />
           <StatCard
             label="52W High"
-            value={profile.fiftyTwoWeekHigh ? `$${profile.fiftyTwoWeekHigh.toFixed(2)}` : "—"}
+            value={formatPrice(profile?.fiftyTwoWeekHigh, profile?.currency)}
           />
           <StatCard
             label="52W Low"
-            value={profile.fiftyTwoWeekLow ? `$${profile.fiftyTwoWeekLow.toFixed(2)}` : "—"}
+            value={formatPrice(profile?.fiftyTwoWeekLow, profile?.currency)}
           />
         </div>
       )}
@@ -59,7 +67,9 @@ export function Symbol() {
 
       {profile?.description && (
         <div className="bg-gray-800 rounded-xl p-4">
-          <h3 className="text-gray-300 text-sm font-medium mb-2">Descripción</h3>
+          <h3 className="text-gray-300 text-sm font-medium mb-2">
+            Descripción
+          </h3>
           <p className="text-gray-400 text-sm leading-relaxed line-clamp-4">
             {profile.description}
           </p>

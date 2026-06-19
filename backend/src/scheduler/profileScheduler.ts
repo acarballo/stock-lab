@@ -55,6 +55,7 @@ async function collectProfiles() {
         profitMargin: profile.profitMargin,
         frequency,
         profileUpdatedAt: new Date(),
+        currency: profile.currency,
       },
     });
 

@@ -29,6 +29,7 @@ export interface SymbolProfile {
   grossMargin: number | null;
   operatingMargin: number | null;
   profitMargin: number | null;
+  currency: string | null;
 }
 
 export async function fetchProfile(symbol: string): Promise<SymbolProfile | null> {
@@ -68,6 +69,7 @@ export async function fetchProfile(symbol: string): Promise<SymbolProfile | null
       grossMargin: financial?.grossMargins ?? null,
       operatingMargin: financial?.operatingMargins ?? null,
       profitMargin: financial?.profitMargins ?? null,
+      currency: price?.currency ?? null,
     };
   } catch (err) {
     logger.error(`Error fetching profile ${symbol}: ${(err as Error).message}`);

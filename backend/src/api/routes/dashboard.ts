@@ -49,6 +49,7 @@ export async function dashboardRoutes(app: FastifyInstance) {
             symbol: s.symbol,
             name: s.name,
             sector: s.sector,
+            currency: s.currency ?? "USD",
             price,
             lastUpdated: lastQuote?.timestamp ?? null,
             peRatio: s.peRatio ? Number(s.peRatio) : null,

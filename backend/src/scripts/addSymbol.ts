@@ -3,7 +3,12 @@ import axios from "axios";
 import { prisma } from "../db/prismaClient";
 import { logger } from "../utils/logger";
 
-async function getSymbolName(symbol: string): Promise<string> {
+interface SymbolInfo {
+  name: string;
+  currency: string;
+}
+
+async function getSymbolInfo(symbol: string): Promise<SymbolInfo> {
   try {
     const url = `https://query1.finance.yahoo.com/v8/finance/chart/${symbol}`;
     const { data } = await axios.get(url, {
@@ -12,10 +17,14 @@ async function getSymbolName(symbol: string): Promise<string> {
     });
 
     const meta = data?.chart?.result?.[0]?.meta;
-    return meta?.longName ?? meta?.shortName ?? symbol;
+
+    return {
+      name: meta?.longName ?? meta?.shortName ?? symbol,
+      currency: meta?.currency ?? "USD",
+    };
   } catch {
-    logger.warn(`No se pudo obtener el nombre de ${symbol}, se usará el símbolo como nombre`);
-    return symbol;
+    logger.warn(`No se pudo obtener información de ${symbol}, se usarán valores por defecto`);
+    return { name: symbol, currency: "USD" };
   }
 }
 
@@ -43,16 +52,16 @@ async function addSymbol(symbol: string) {
     return;
   }
 
-  // Buscar nombre en Yahoo Finance
+  // Buscar nombre y divisa en Yahoo Finance
   logger.info(`Buscando información de ${upper} en Yahoo Finance...`);
-  const name = await getSymbolName(upper);
+  const { name, currency } = await getSymbolInfo(upper);
 
   // Insertar en base de datos
   await prisma.symbol.create({
-    data: { symbol: upper, name, active: true },
+    data: { symbol: upper, name, active: true, currency },
   });
 
-  logger.info(`✓ ${upper} — "${name}" añadido correctamente`);
+  logger.info(`✓ ${upper} — "${name}" (${currency}) añadido correctamente`);
   await prisma.$disconnect();
 }
 

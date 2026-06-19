@@ -7,6 +7,8 @@ import { logger } from "../utils/logger";
 const PAIRS = [
   { base: "USD", quote: "EUR" },
   { base: "EUR", quote: "USD" },
+  { base: "GBP", quote: "EUR" },
+  { base: "EUR", quote: "GBP" },
 ];
 
 async function upsertRate(record: { date: Date; base: string; quote: string; rate: number }) {
