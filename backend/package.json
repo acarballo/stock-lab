@@ -6,9 +6,12 @@
   "scripts": {
     "dev": "nodemon --exec tsx src/index.ts",
     "build": "tsc",
-    "start": "node dist/index.js",
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "symbol:add": "ts-node src/scripts/addSymbol.ts",
+    "typecheck": "tsc --noEmit",
+    "start": "node dist/src/index.js",
+    "test": "vitest run",
+    "symbol:add": "tsx src/scripts/addSymbol.ts",
+    "quotes:backfill": "tsx src/scripts/backfillQuotes.ts",
+    "db:dedupe-quotes": "tsx src/scripts/dedupeQuotes.ts",
     "db:push": "prisma db push && prisma generate",
     "db:generate": "prisma generate",
     "db:studio": "prisma studio",
@@ -21,6 +24,7 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^25.9.1",
     "@types/node-cron": "^3.0.11",
     "@typescript-eslint/eslint-plugin": "^8.60.0",
@@ -28,11 +32,13 @@
     "eslint": "^10.4.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.5",
+    "globals": "^17.14.0",
     "nodemon": "^3.1.14",
     "prettier": "^3.8.3",
     "ts-node": "^10.9.2",
     "tsx": "^4.22.3",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@fastify/swagger": "^9.7.0",

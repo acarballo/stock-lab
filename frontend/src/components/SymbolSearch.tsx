@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { apiClient } from "../lib/api";
+import { apiClient, getApiErrorMessage } from "../lib/api";
 import type { SymbolSearchResult } from "../lib/api";
 
 interface SymbolSearchProps {
@@ -16,19 +16,24 @@ export function SymbolSearch({ onAdded }: SymbolSearchProps) {
   const [error, setError] = useState<string | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const requestIdRef = useRef(0);
 
   // Cerrar al hacer clic fuera
   useEffect(() => {
     function handleClick(e: MouseEvent) {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
     }
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  // Cancelar búsquedas pendientes al desmontar
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
   }, []);
 
   function handleQueryChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -37,6 +42,7 @@ export function SymbolSearch({ onAdded }: SymbolSearchProps) {
     setError(null);
 
     if (debounceRef.current) clearTimeout(debounceRef.current);
+    const requestId = ++requestIdRef.current;
 
     if (val.trim().length < 2) {
       setResults([]);
@@ -48,12 +54,15 @@ export function SymbolSearch({ onAdded }: SymbolSearchProps) {
       setLoading(true);
       try {
         const data = await apiClient.searchSymbols(val.trim());
+        if (requestIdRef.current !== requestId) return;
         setResults(data);
         setOpen(true);
-      } catch {
-        setError("Error buscando símbolos");
+      } catch (err) {
+        if (requestIdRef.current === requestId) {
+          setError(getApiErrorMessage(err, "Error buscando símbolos"));
+        }
       } finally {
-        setLoading(false);
+        if (requestIdRef.current === requestId) setLoading(false);
       }
     }, 400);
   }
@@ -65,14 +74,8 @@ export function SymbolSearch({ onAdded }: SymbolSearchProps) {
       await apiClient.addSymbol(symbol);
       setAdded((prev) => [...prev, symbol]);
       onAdded();
-    } catch (err: any) {
-      console.log(
-        "Error completo:",
-        err,
-        err.response?.status,
-        err.response?.data,
-      );
-      setError(err.response?.data?.error ?? `Error añadiendo ${symbol}`);
+    } catch (err) {
+      setError(getApiErrorMessage(err, `Error añadiendo ${symbol}`));
     } finally {
       setAdding(null);
     }
@@ -82,9 +85,7 @@ export function SymbolSearch({ onAdded }: SymbolSearchProps) {
     <div ref={containerRef} className="relative">
       {/* Input */}
       <div className="relative">
-        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">
-          🔍
-        </span>
+        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">🔍</span>
         <input
           type="text"
           value={query}
@@ -122,18 +123,14 @@ export function SymbolSearch({ onAdded }: SymbolSearchProps) {
                   {/* Info */}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-indigo-400 font-bold text-sm">
-                        {r.symbol}
-                      </span>
+                      <span className="text-indigo-400 font-bold text-sm">{r.symbol}</span>
                       {r.exchange && (
                         <span className="text-gray-500 text-xs bg-gray-700 px-1.5 py-0.5 rounded">
                           {r.exchange}
                         </span>
                       )}
                     </div>
-                    <p className="text-gray-300 text-xs truncate mt-0.5">
-                      {r.name}
-                    </p>
+                    <p className="text-gray-300 text-xs truncate mt-0.5">{r.name}</p>
                   </div>
 
                   {/* Botón añadir */}
@@ -156,9 +153,7 @@ export function SymbolSearch({ onAdded }: SymbolSearchProps) {
           </div>
 
           {error && (
-            <div className="px-4 py-2 border-t border-gray-700 text-red-400 text-xs">
-              {error}
-            </div>
+            <div className="px-4 py-2 border-t border-gray-700 text-red-400 text-xs">{error}</div>
           )}
         </div>
       )}

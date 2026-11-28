@@ -9,12 +9,21 @@ export function useQuotes(symbol: string, limit = 90) {
 
   useEffect(() => {
     if (!symbol) return;
-    setLoading(true);
+    let cancelled = false;
     apiClient
       .getQuotes(symbol, limit)
-      .then((quotes) => setData([...quotes].reverse()))
-      .catch(() => setError("Error cargando cotizaciones"))
-      .finally(() => setLoading(false));
+      .then((quotes) => {
+        if (!cancelled) setData([...quotes].reverse());
+      })
+      .catch(() => {
+        if (!cancelled) setError("Error cargando cotizaciones");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [symbol, limit]);
 
   return { data, loading, error };

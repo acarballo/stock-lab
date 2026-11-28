@@ -10,26 +10,40 @@ interface PositionDetailProps {
 export function PositionDetail({ symbol, onDeleted }: PositionDetailProps) {
   const [positions, setPositions] = useState<Position[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
-  function load() {
+  function reload() {
+    setError(null);
     setLoading(true);
-    apiClient
-      .getPositions(symbol)
-      .then(setPositions)
-      .finally(() => setLoading(false));
+    setReloadKey((key) => key + 1);
   }
 
   useEffect(() => {
-    load();
-  }, [symbol]);
+    let cancelled = false;
+    apiClient
+      .getPositions(symbol)
+      .then((rows) => {
+        if (!cancelled) setPositions(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setError("Error cargando las operaciones");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [symbol, reloadKey]);
 
   async function handleDelete(id: number) {
     if (!confirm("¿Eliminar esta operación?")) return;
     setDeleting(id);
     try {
       await apiClient.deletePosition(id);
-      load();
+      reload();
       onDeleted();
     } finally {
       setDeleting(null);
@@ -39,10 +53,7 @@ export function PositionDetail({ symbol, onDeleted }: PositionDetailProps) {
   if (loading) {
     return (
       <tr>
-        <td
-          colSpan={13}
-          className="px-6 py-3 bg-gray-800/50 text-gray-500 text-sm text-center"
-        >
+        <td colSpan={13} className="px-6 py-3 bg-gray-800/50 text-gray-500 text-sm text-center">
           Cargando operaciones...
         </td>
       </tr>
@@ -57,6 +68,8 @@ export function PositionDetail({ symbol, onDeleted }: PositionDetailProps) {
           <p className="text-gray-400 text-xs uppercase tracking-wide mb-2">
             Operaciones de {symbol}
           </p>
+
+          {error && <p className="text-red-400 text-xs mb-2">{error}</p>}
 
           <table className="w-full text-xs">
             <thead>
@@ -84,21 +97,11 @@ export function PositionDetail({ symbol, onDeleted }: PositionDetailProps) {
                   <td className="py-1.5 text-gray-300">
                     {new Date(p.purchaseDate).toLocaleDateString("es-ES")}
                   </td>
-                  <td className="py-1.5 text-right text-gray-300">
-                    {p.shares}
-                  </td>
-                  <td className="py-1.5 text-right text-gray-300">
-                    €{p.pricePerShare.toFixed(2)}
-                  </td>
-                  <td className="py-1.5 text-right text-gray-300">
-                    €{p.amountEur.toFixed(2)}
-                  </td>
-                  <td className="py-1.5 text-right text-gray-300">
-                    €{p.operationCost.toFixed(2)}
-                  </td>
-                  <td className="py-1.5 text-gray-500 max-w-xs truncate">
-                    {p.notes ?? "—"}
-                  </td>
+                  <td className="py-1.5 text-right text-gray-300">{p.shares}</td>
+                  <td className="py-1.5 text-right text-gray-300">€{p.pricePerShare.toFixed(2)}</td>
+                  <td className="py-1.5 text-right text-gray-300">€{p.amountEur.toFixed(2)}</td>
+                  <td className="py-1.5 text-right text-gray-300">€{p.operationCost.toFixed(2)}</td>
+                  <td className="py-1.5 text-gray-500 max-w-xs truncate">{p.notes ?? "—"}</td>
                   <td className="py-1.5 text-right">
                     <button
                       onClick={() => handleDelete(p.id)}

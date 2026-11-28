@@ -2,9 +2,19 @@ import { FastifyInstance } from "fastify";
 import YahooFinance from "yahoo-finance2";
 import { prisma } from "../../db/prismaClient";
 import { symbolParamSchema } from "../schemas";
+import { backfillSymbolHistory } from "../../services/quoteHistory";
+import { logger } from "../../utils/logger";
 import axios from "axios";
 
 const yahooFinance = new YahooFinance();
+
+interface YahooSearchQuote {
+  symbol?: string;
+  longname?: string;
+  shortname?: string;
+  exchange?: string;
+  quoteType?: string;
+}
 
 export async function symbolRoutes(app: FastifyInstance) {
   // GET /symbols
@@ -132,18 +142,18 @@ export async function symbolRoutes(app: FastifyInstance) {
       try {
         const results = await yahooFinance.search(q, { newsCount: 0 });
 
-        const quotes = (results.quotes ?? [])
-          .filter((r: any) => r.quoteType === "EQUITY")
+        const quotes = ((results.quotes ?? []) as YahooSearchQuote[])
+          .filter((r) => r.quoteType === "EQUITY")
           .slice(0, 8)
-          .map((r: any) => ({
-            symbol: r.symbol,
-            name: r.longname ?? r.shortname ?? r.symbol,
+          .map((r) => ({
+            symbol: r.symbol ?? "",
+            name: r.longname ?? r.shortname ?? r.symbol ?? "",
             exchange: r.exchange ?? null,
             type: r.quoteType ?? null,
           }));
 
         return quotes;
-      } catch (err) {
+      } catch {
         return reply.status(500).send({ error: "Error buscando en Yahoo Finance" });
       }
     },
@@ -244,6 +254,12 @@ export async function symbolRoutes(app: FastifyInstance) {
       const created = await prisma.symbol.create({
         data: { symbol: upper, name, active: true, currency },
       });
+
+      // Rellenar el histórico diario en segundo plano para que la gráfica
+      // tenga datos desde el primer momento.
+      void backfillSymbolHistory(upper).catch((err) =>
+        logger.error(`Error en backfill de ${upper}: ${(err as Error).message}`),
+      );
 
       return reply.status(201).send({
         symbol: created.symbol,

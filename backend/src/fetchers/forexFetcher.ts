@@ -48,14 +48,13 @@ export async function fetchHistoricalRates(
       params: { base, symbols: quote },
     });
 
-    const records: ExchangeRateRecord[] = Object.entries(data.rates).map(
-      ([date, rates]: [string, any]) => ({
-        date: new Date(date),
-        base,
-        quote,
-        rate: rates[quote],
-      }),
-    );
+    const history = data.rates as Record<string, Record<string, number>>;
+    const records: ExchangeRateRecord[] = Object.entries(history).map(([date, rates]) => ({
+      date: new Date(date),
+      base,
+      quote,
+      rate: rates[quote],
+    }));
 
     logger.info(`${base}/${quote} → ${records.length} registros históricos obtenidos`);
     return records;

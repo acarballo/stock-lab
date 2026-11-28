@@ -1,6 +1,14 @@
 import axios from "axios";
 
-const api = axios.create({ baseURL: "/api" });
+const api = axios.create({ baseURL: "/api", timeout: 15000 });
+
+export function getApiErrorMessage(err: unknown, fallback: string): string {
+  if (axios.isAxiosError(err)) {
+    const data = err.response?.data as { error?: string } | undefined;
+    if (data?.error) return data.error;
+  }
+  return fallback;
+}
 
 export interface SymbolSearchResult {
   symbol: string;
@@ -18,6 +26,35 @@ export interface SymbolSummary {
   beta: number | null;
   dividendYield: number | null;
   frequency: string | null;
+}
+
+export interface SymbolProfile extends SymbolSummary {
+  symbol: string;
+  name: string | null;
+  sector: string | null;
+  industry: string | null;
+  country: string | null;
+  exchange: string | null;
+  currency: string | null;
+  description: string | null;
+  employees: number | null;
+  website: string | null;
+  frequency: string | null;
+  marketCap: number | null;
+  peRatio: number | null;
+  pegRatio: number | null;
+  beta: number | null;
+  fiftyTwoWeekHigh: number | null;
+  fiftyTwoWeekLow: number | null;
+  dividendYield: number | null;
+  payoutRatio: number | null;
+  revenuePerShare: number | null;
+  returnOnEquity: number | null;
+  debtToEquity: number | null;
+  currentRatio: number | null;
+  grossMargin: number | null;
+  operatingMargin: number | null;
+  profitMargin: number | null;
 }
 
 export interface DashboardItem {
@@ -65,7 +102,6 @@ export interface PositionSummary {
   totalRecoveredEur: number;
   totalCost: number;
   netInvestedEur: number;
-  currentPriceUsd: number | null;
   usdEurRate: number | null;
   currentValueEur: number | null;
   plEur: number | null;
@@ -81,6 +117,7 @@ export interface PositionSummary {
   currency: string;
   currentPriceRaw: number | null;
   currentPriceEur: number | null;
+  eurRate: number | null;
 }
 
 export interface NewPosition {
@@ -150,19 +187,14 @@ export interface NewDividendReceived {
 }
 
 export const apiClient = {
-  getDashboard: () =>
-    api.get<DashboardItem[]>("/dashboard").then((r) => r.data),
+  getDashboard: () => api.get<DashboardItem[]>("/dashboard").then((r) => r.data),
   getSymbols: () => api.get<SymbolSummary[]>("/symbols").then((r) => r.data),
-  getSymbol: (s: string) =>
-    api.get<SymbolSummary>(`/symbols/${s}`).then((r) => r.data),
+  getSymbol: (s: string) => api.get<SymbolProfile>(`/symbols/${s}`).then((r) => r.data),
   getQuotes: (s: string, limit = 90) =>
     api.get<Quote[]>(`/quotes/${s}`, { params: { limit } }).then((r) => r.data),
-  getDividends: (s: string) =>
-    api.get<Dividend[]>(`/dividends/${s}`).then((r) => r.data),
+  getDividends: (s: string) => api.get<Dividend[]>(`/dividends/${s}`).then((r) => r.data),
   getForex: (base = "USD", quote = "EUR", limit = 365) =>
-    api
-      .get<ForexRate[]>(`/forex/${base}/${quote}`, { params: { limit } })
-      .then((r) => r.data),
+    api.get<ForexRate[]>(`/forex/${base}/${quote}`, { params: { limit } }).then((r) => r.data),
   getSymbolSectors: () =>
     api.get<SymbolSummary[]>("/symbols").then((r) =>
       r.data.reduce(
@@ -183,27 +215,17 @@ export const apiClient = {
       }>("/symbols", { symbol })
       .then((r) => r.data),
   searchSymbols: (q: string) =>
-    api
-      .get<SymbolSearchResult[]>("/symbols/search", { params: { q } })
-      .then((r) => r.data),
-  getPortfolio: () =>
-    api.get<PositionSummary[]>("/positions/summary").then((r) => r.data),
-  addPosition: (data: NewPosition) =>
-    api.post("/positions", data).then((r) => r.data),
-  getPositions: (symbol: string) =>
-    api.get<Position[]>(`/positions/${symbol}`).then((r) => r.data),
-  deletePosition: (id: number) =>
-    api.delete(`/positions/${id}`).then((r) => r.data),
+    api.get<SymbolSearchResult[]>("/symbols/search", { params: { q } }).then((r) => r.data),
+  getPortfolio: () => api.get<PositionSummary[]>("/positions/summary").then((r) => r.data),
+  addPosition: (data: NewPosition) => api.post("/positions", data).then((r) => r.data),
+  getPositions: (symbol: string) => api.get<Position[]>(`/positions/${symbol}`).then((r) => r.data),
+  deletePosition: (id: number) => api.delete(`/positions/${id}`).then((r) => r.data),
   getDividendsReceived: (symbol?: string) =>
     api
-      .get<
-        DividendReceived[]
-      >("/dividends-received", { params: symbol ? { symbol } : {} })
+      .get<DividendReceived[]>("/dividends-received", { params: symbol ? { symbol } : {} })
       .then((r) => r.data),
   getDividendsReceivedSummary: () =>
-    api
-      .get<DividendReceivedSummary[]>("/dividends-received/summary")
-      .then((r) => r.data),
+    api.get<DividendReceivedSummary[]>("/dividends-received/summary").then((r) => r.data),
   addDividendReceived: (data: NewDividendReceived) =>
     api.post("/dividends-received", data).then((r) => r.data),
   deleteDividendReceived: (id: number) =>

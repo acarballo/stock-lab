@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { apiClient } from "../lib/api";
 import type { PositionSummary } from "../lib/api";
 import { StatCard } from "../components/StatCard";
@@ -9,23 +9,36 @@ import { SectorChart } from "../components/SectorChart";
 export function Portfolio() {
   const [data, setData] = useState<PositionSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [sectors, setSectors] = useState<Record<string, string | null>>({});
+  const [reloadKey, setReloadKey] = useState(0);
 
-  function load() {
+  function reload() {
+    setError(null);
     setLoading(true);
-    Promise.all([apiClient.getPortfolio(), apiClient.getSymbolSectors()])
-      .then(([portfolio, sectorMap]) => {
-        setData(portfolio);
-        setSectors(sectorMap);
-      })
-      .finally(() => setLoading(false));
+    setReloadKey((key) => key + 1);
   }
 
   useEffect(() => {
-    load();
-  }, []);
+    let cancelled = false;
+    Promise.all([apiClient.getPortfolio(), apiClient.getSymbolSectors()])
+      .then(([portfolio, sectorMap]) => {
+        if (cancelled) return;
+        setData(portfolio);
+        setSectors(sectorMap);
+      })
+      .catch(() => {
+        if (!cancelled) setError("Error cargando la cartera");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
 
   function toggleExpand(symbol: string) {
     setExpanded((prev) => (prev === symbol ? null : symbol));
@@ -37,10 +50,10 @@ export function Portfolio() {
   const totalPLPct = totalInvested > 0 ? (totalPL / totalInvested) * 100 : 0;
   const totalDivEur = data.reduce((s, p) => s + p.totalDivEur, 0);
   const totalReturnEur = data.reduce((s, p) => s + p.totalReturnEur, 0);
-  const totalReturnPct =
-    totalInvested > 0 ? (totalReturnEur / totalInvested) * 100 : 0;
+  const totalReturnPct = totalInvested > 0 ? (totalReturnEur / totalInvested) * 100 : 0;
 
   if (loading) return <div className="p-8 text-gray-400">Cargando...</div>;
+  if (error) return <div className="p-8 text-red-400">{error}</div>;
 
   return (
     <div className="p-6 space-y-6">
@@ -59,16 +72,8 @@ export function Portfolio() {
       <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
         <StatCard label="Invertido" value={`€${totalInvested.toFixed(2)}`} />
         <StatCard label="Valor actual" value={`€${totalValue.toFixed(2)}`} />
-        <StatCard
-          label="P&L"
-          value={`€${totalPL.toFixed(2)}`}
-          positive={totalPL >= 0}
-        />
-        <StatCard
-          label="P&L %"
-          value={`${totalPLPct.toFixed(2)}%`}
-          positive={totalPLPct >= 0}
-        />
+        <StatCard label="P&L" value={`€${totalPL.toFixed(2)}`} positive={totalPL >= 0} />
+        <StatCard label="P&L %" value={`${totalPLPct.toFixed(2)}%`} positive={totalPLPct >= 0} />
         <StatCard
           label="Dividendos cobrados"
           value={`€${totalDivEur.toFixed(2)}`}
@@ -97,7 +102,7 @@ export function Portfolio() {
               <th className="px-4 py-3 text-right">Valor actual €</th>
               <th className="px-4 py-3 text-right">P&L €</th>
               <th className="px-4 py-3 text-right">P&L %</th>
-              <th className="px-4 py-3 text-right">USD/EUR</th>
+              <th className="px-4 py-3 text-right">Cambio €</th>
               <th className="px-4 py-3 text-right">Div. cobrado €</th>
               <th className="px-4 py-3 text-right">Yield real %</th>
               <th className="px-4 py-3 text-right">Retorno total %</th>
@@ -105,10 +110,9 @@ export function Portfolio() {
           </thead>
           <tbody>
             {data.map((p, i) => (
-              <>
+              <Fragment key={p.symbol}>
                 {/* Fila principal */}
                 <tr
-                  key={p.symbol}
                   onClick={() => toggleExpand(p.symbol)}
                   className={`border-t border-gray-700 cursor-pointer hover:bg-gray-800/60 transition-colors ${
                     i % 2 === 0 ? "bg-gray-900" : ""
@@ -118,12 +122,8 @@ export function Portfolio() {
                   <td className="px-4 py-3 text-gray-500 text-xs">
                     {expanded === p.symbol ? "▼" : "▶"}
                   </td>
-                  <td className="px-4 py-3 font-bold text-indigo-400">
-                    {p.symbol}
-                  </td>
-                  <td className="px-4 py-3 text-right text-gray-300">
-                    {p.totalShares}
-                  </td>
+                  <td className="px-4 py-3 font-bold text-indigo-400">{p.symbol}</td>
+                  <td className="px-4 py-3 text-right text-gray-300">{p.totalShares}</td>
 
                   {/* Badges compras/ventas */}
                   <td className="px-4 py-3 text-right">
@@ -145,9 +145,7 @@ export function Portfolio() {
                     €{p.netInvestedEur.toFixed(2)}
                   </td>
                   <td className="px-4 py-3 text-right text-white">
-                    {p.currentValueEur
-                      ? `€${p.currentValueEur.toFixed(2)}`
-                      : "—"}
+                    {p.currentValueEur ? `€${p.currentValueEur.toFixed(2)}` : "—"}
                   </td>
                   <td
                     className={`px-4 py-3 text-right font-medium ${
@@ -172,7 +170,7 @@ export function Portfolio() {
                     {p.plPct != null ? `${p.plPct.toFixed(2)}%` : "—"}
                   </td>
                   <td className="px-4 py-3 text-right text-gray-400">
-                    {p.usdEurRate?.toFixed(4) ?? "—"}
+                    {p.eurRate?.toFixed(4) ?? "—"}
                   </td>
                   <td className="px-4 py-3 text-right text-green-400">
                     {p.totalDivEur > 0 ? `€${p.totalDivEur.toFixed(2)}` : "—"}
@@ -204,14 +202,8 @@ export function Portfolio() {
                 </tr>
 
                 {/* Fila de detalle expandible */}
-                {expanded === p.symbol && (
-                  <PositionDetail
-                    key={`detail-${p.symbol}`}
-                    symbol={p.symbol}
-                    onDeleted={load}
-                  />
-                )}
-              </>
+                {expanded === p.symbol && <PositionDetail symbol={p.symbol} onDeleted={reload} />}
+              </Fragment>
             ))}
           </tbody>
         </table>
@@ -222,7 +214,7 @@ export function Portfolio() {
         <PositionForm
           onSuccess={() => {
             setShowForm(false);
-            load();
+            reload();
           }}
           onCancel={() => setShowForm(false)}
         />

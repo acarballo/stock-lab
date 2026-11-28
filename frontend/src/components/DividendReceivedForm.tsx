@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { apiClient } from "../lib/api";
+import { apiClient, getApiErrorMessage } from "../lib/api";
 import type { PositionSummary } from "../lib/api";
 
 interface Props {
@@ -38,9 +38,7 @@ export function DividendReceivedForm({ onSuccess, onCancel }: Props) {
   }, []);
 
   function handleChange(
-    e: React.ChangeEvent<
-      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-    >,
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
   ) {
     const { name, value } = e.target;
     setForm((prev) => {
@@ -52,9 +50,9 @@ export function DividendReceivedForm({ onSuccess, onCancel }: Props) {
         updated.shares &&
         updated.grossPerShare
       ) {
-        updated.grossAmountLocal = (
-          Number(updated.shares) * Number(updated.grossPerShare)
-        ).toFixed(4);
+        updated.grossAmountLocal = (Number(updated.shares) * Number(updated.grossPerShare)).toFixed(
+          4,
+        );
       }
 
       return updated;
@@ -81,8 +79,8 @@ export function DividendReceivedForm({ onSuccess, onCancel }: Props) {
         notes: form.notes || undefined,
       });
       onSuccess();
-    } catch (err: any) {
-      setError(err.response?.data?.error ?? "Error al registrar el dividendo");
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Error al registrar el dividendo"));
     } finally {
       setLoading(false);
     }
@@ -97,9 +95,7 @@ export function DividendReceivedForm({ onSuccess, onCancel }: Props) {
       <div className="bg-gray-900 rounded-2xl border border-gray-700 w-full max-w-2xl my-4">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-700">
-          <h2 className="text-white font-bold text-lg">
-            Registrar dividendo cobrado
-          </h2>
+          <h2 className="text-white font-bold text-lg">Registrar dividendo cobrado</h2>
           <button
             onClick={onCancel}
             className="text-gray-400 hover:text-white transition-colors text-xl"
@@ -190,7 +186,7 @@ export function DividendReceivedForm({ onSuccess, onCancel }: Props) {
                 />
               </div>
               <div className="space-y-1">
-                <label className={labelClass}>€/acción</label>
+                <label className={labelClass}>{form.currency}/acción</label>
                 <input
                   type="number"
                   name="grossPerShare"
@@ -234,9 +230,7 @@ export function DividendReceivedForm({ onSuccess, onCancel }: Props) {
                 />
               </div>
               <div className="space-y-1">
-                <label className={labelClass}>
-                  Cambio ({form.currency}/EUR)
-                </label>
+                <label className={labelClass}>Cambio ({form.currency}/EUR)</label>
                 <input
                   type="number"
                   name="exchangeRate"
@@ -254,9 +248,7 @@ export function DividendReceivedForm({ onSuccess, onCancel }: Props) {
 
           {/* Euros */}
           <div className="bg-gray-800/50 rounded-xl p-4 space-y-3">
-            <p className="text-gray-400 text-xs uppercase tracking-wide font-medium">
-              Euros
-            </p>
+            <p className="text-gray-400 text-xs uppercase tracking-wide font-medium">Euros</p>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label className={labelClass}>Retención destino €</label>

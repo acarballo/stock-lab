@@ -2,8 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDashboard } from "../hooks/useDashboard";
 import { SymbolSearch } from "../components/SymbolSearch";
-import { apiClient } from "../lib/api";
-import { formatPrice } from "../lib/currency";
+import { currencySymbol, formatPrice } from "../lib/currency";
 
 type SortField =
   | "symbol"
@@ -17,22 +16,17 @@ type SortField =
   | "yieldPct";
 type SortDir = "asc" | "desc";
 
-/*
-function reload() {
-  window.location.reload();
-}
-*/
-
 function fmt(n: number | null, decimals = 2, prefix = "") {
   if (n == null) return "—";
   return `${prefix}${n.toLocaleString("es-ES", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
 }
 
-function fmtMarketCap(n: number | null) {
+function fmtMarketCap(n: number | null, currency: string) {
   if (n == null) return "—";
-  if (n >= 1e12) return `$${(n / 1e12).toFixed(2)}T`;
-  if (n >= 1e9) return `$${(n / 1e9).toFixed(2)}B`;
-  return `$${(n / 1e6).toFixed(2)}M`;
+  const symbol = currencySymbol(currency);
+  if (n >= 1e12) return `${symbol}${(n / 1e12).toFixed(2)}T`;
+  if (n >= 1e9) return `${symbol}${(n / 1e9).toFixed(2)}B`;
+  return `${symbol}${(n / 1e6).toFixed(2)}M`;
 }
 
 function Th({
@@ -58,10 +52,7 @@ function Th({
         active ? "text-white" : "text-gray-400"
       } ${right ? "text-right" : "text-left"}`}
     >
-      {label}{" "}
-      <span className="text-gray-500">
-        {active ? (dir === "asc" ? "↑" : "↓") : "↕"}
-      </span>
+      {label} <span className="text-gray-500">{active ? (dir === "asc" ? "↑" : "↓") : "↕"}</span>
     </th>
   );
 }
@@ -101,9 +92,7 @@ export function Dashboard() {
     const valA = a[sortField] ?? (sortDir === "asc" ? Infinity : -Infinity);
     const valB = b[sortField] ?? (sortDir === "asc" ? Infinity : -Infinity);
     if (typeof valA === "string" && typeof valB === "string") {
-      return sortDir === "asc"
-        ? valA.localeCompare(valB)
-        : valB.localeCompare(valA);
+      return sortDir === "asc" ? valA.localeCompare(valB) : valB.localeCompare(valA);
     }
     return sortDir === "asc"
       ? (valA as number) - (valB as number)
@@ -211,32 +200,24 @@ export function Dashboard() {
                   i % 2 === 0 ? "bg-gray-900" : "bg-gray-850"
                 }`}
               >
-                <td className="px-4 py-3 font-bold text-indigo-400">
-                  {d.symbol}
-                </td>
+                <td className="px-4 py-3 font-bold text-indigo-400">{d.symbol}</td>
                 <td className="px-4 py-3 text-gray-300">{d.name ?? "—"}</td>
                 <td className="px-4 py-3 text-gray-400">{d.sector ?? "—"}</td>
                 <td className="px-4 py-3 text-right text-white font-medium">
                   {formatPrice(d.price, d.currency)}
                 </td>
+                <td className="px-4 py-3 text-right text-gray-300">{fmt(d.peRatio)}</td>
+                <td className="px-4 py-3 text-right text-gray-300">{fmt(d.beta)}</td>
                 <td className="px-4 py-3 text-right text-gray-300">
-                  {fmt(d.peRatio)}
+                  {fmtMarketCap(d.marketCap, d.currency)}
                 </td>
                 <td className="px-4 py-3 text-right text-gray-300">
-                  {fmt(d.beta)}
-                </td>
-                <td className="px-4 py-3 text-right text-gray-300">
-                  {fmtMarketCap(d.marketCap)}
-                </td>
-                <td className="px-4 py-3 text-right text-gray-300">
-                  {d.lastDividend ? `$${d.lastDividend.toFixed(4)}` : "—"}
+                  {formatPrice(d.lastDividend, d.currency, 4)}
                 </td>
                 <td className="px-4 py-3 text-right">
                   <span
                     className={
-                      d.yieldPct && d.yieldPct > 0
-                        ? "text-green-400 font-medium"
-                        : "text-gray-400"
+                      d.yieldPct && d.yieldPct > 0 ? "text-green-400 font-medium" : "text-gray-400"
                     }
                   >
                     {fmt(d.yieldPct, 2, "")}%

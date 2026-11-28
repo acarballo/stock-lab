@@ -8,6 +8,7 @@ import { dashboardRoutes } from "./routes/dashboard";
 import { forexRoutes } from "./routes/forex";
 import { positionRoutes } from "./routes/positions";
 import { dividendsReceivedRoutes } from "./routes/dividendsReceived";
+import { prisma } from "../db/prismaClient";
 
 export async function buildServer() {
   const app = Fastify({ logger: false });
@@ -27,6 +28,25 @@ export async function buildServer() {
     routePrefix: "/docs",
     uiConfig: { docExpansion: "list" },
   });
+
+  // Healthcheck
+  app.get(
+    "/health",
+    {
+      schema: {
+        summary: "Estado del servicio y de la base de datos",
+        tags: ["Health"],
+      },
+    },
+    async (_req, reply) => {
+      try {
+        await prisma.$queryRaw`SELECT 1`;
+        return { status: "ok", db: "ok" };
+      } catch {
+        return reply.status(503).send({ status: "error", db: "down" });
+      }
+    },
+  );
 
   // Rutas
   app.register(symbolRoutes, { prefix: "/symbols" });

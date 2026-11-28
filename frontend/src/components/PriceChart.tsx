@@ -8,20 +8,25 @@ import {
   CartesianGrid,
 } from "recharts";
 import { type Quote } from "../lib/api";
+import { formatPrice } from "../lib/currency";
 
 interface PriceChartProps {
   data: Quote[];
   symbol: string;
+  currency?: string | null;
 }
 
-export function PriceChart({ data, symbol }: PriceChartProps) {
+export function PriceChart({ data, symbol, currency }: PriceChartProps) {
   const formatted = data.map((q) => ({
-    date: new Date(q.timestamp).toLocaleDateString("es-ES", { day: "2-digit", month: "short" }),
+    date: new Date(q.timestamp).toLocaleDateString("es-ES", {
+      day: "2-digit",
+      month: "short",
+    }),
     close: q.close,
   }));
 
-  const min = Math.min(...data.map((q) => q.close)) * 0.98;
-  const max = Math.max(...data.map((q) => q.close)) * 1.02;
+  const min = data.length > 0 ? Math.min(...data.map((q) => q.close)) * 0.98 : 0;
+  const max = data.length > 0 ? Math.max(...data.map((q) => q.close)) * 1.02 : 0;
 
   return (
     <div className="bg-gray-800 rounded-xl p-4">
@@ -46,7 +51,7 @@ export function PriceChart({ data, symbol }: PriceChartProps) {
             contentStyle={{ backgroundColor: "#1f2937", border: "none", borderRadius: 8 }}
             labelStyle={{ color: "#e5e7eb" }}
             itemStyle={{ color: "#6366f1" }}
-            formatter={(v: number) => [`$${v.toFixed(2)}`, "Precio"]}
+            formatter={(value) => [formatPrice(Number(value ?? 0), currency), "Precio"]}
           />
           <Area
             type="monotone"

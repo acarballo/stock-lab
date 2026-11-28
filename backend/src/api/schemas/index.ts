@@ -14,15 +14,3 @@ export const dateRangeSchema = {
     limit: { type: "number", default: 100, description: "Máximo de resultados" },
   },
 };
-
-export const periodTypeSchema = {
-  type: "object",
-  properties: {
-    type: {
-      type: "string",
-      enum: ["annual", "quarterly", "all"],
-      default: "all",
-      description: "Tipo de período financiero",
-    },
-  },
-};

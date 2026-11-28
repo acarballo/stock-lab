@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { apiClient } from "../lib/api";
+import { apiClient, getApiErrorMessage } from "../lib/api";
 import type { SymbolSummary } from "../lib/api";
 
 interface PositionFormProps {
@@ -32,9 +32,7 @@ export function PositionForm({ onSuccess, onCancel }: PositionFormProps) {
   }, []);
 
   function handleChange(
-    e: React.ChangeEvent<
-      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-    >,
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
   ) {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   }
@@ -56,8 +54,8 @@ export function PositionForm({ onSuccess, onCancel }: PositionFormProps) {
         notes: form.notes || undefined,
       });
       onSuccess();
-    } catch (err: any) {
-      setError(err.response?.data?.error ?? "Error al registrar la operación");
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Error al registrar la operación"));
     } finally {
       setLoading(false);
     }

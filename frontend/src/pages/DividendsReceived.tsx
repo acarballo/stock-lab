@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { apiClient } from "../lib/api";
 import type { DividendReceivedSummary } from "../lib/api";
 import { DividendReceivedForm } from "../components/DividendReceivedForm";
@@ -7,25 +7,40 @@ import { DividendReceivedDetail } from "../components/DividendReceivedDetail";
 export function DividendsReceived() {
   const [data, setData] = useState<DividendReceivedSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
-  function load() {
+  function reload() {
+    setError(null);
     setLoading(true);
-    apiClient
-      .getDividendsReceivedSummary()
-      .then(setData)
-      .finally(() => setLoading(false));
+    setReloadKey((key) => key + 1);
   }
 
   useEffect(() => {
-    load();
-  }, []);
+    let cancelled = false;
+    apiClient
+      .getDividendsReceivedSummary()
+      .then((rows) => {
+        if (!cancelled) setData(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setError("Error cargando los dividendos cobrados");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
 
   const totalNetEur = data.reduce((s, d) => s + d.totalNetEur, 0);
   const totalWithheld = data.reduce((s, d) => s + d.totalWithheld, 0);
 
   if (loading) return <div className="p-8 text-gray-400">Cargando...</div>;
+  if (error) return <div className="p-8 text-red-400">{error}</div>;
 
   return (
     <div className="p-6 space-y-6">
@@ -43,20 +58,12 @@ export function DividendsReceived() {
       {/* Totales */}
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         <div className="bg-gray-800 rounded-xl p-4">
-          <span className="text-gray-400 text-xs uppercase tracking-wide">
-            Total cobrado neto
-          </span>
-          <p className="text-green-400 text-2xl font-bold mt-1">
-            €{totalNetEur.toFixed(2)}
-          </p>
+          <span className="text-gray-400 text-xs uppercase tracking-wide">Total cobrado neto</span>
+          <p className="text-green-400 text-2xl font-bold mt-1">€{totalNetEur.toFixed(2)}</p>
         </div>
         <div className="bg-gray-800 rounded-xl p-4">
-          <span className="text-gray-400 text-xs uppercase tracking-wide">
-            Total retenciones
-          </span>
-          <p className="text-red-400 text-2xl font-bold mt-1">
-            €{totalWithheld.toFixed(2)}
-          </p>
+          <span className="text-gray-400 text-xs uppercase tracking-wide">Total retenciones</span>
+          <p className="text-red-400 text-2xl font-bold mt-1">€{totalWithheld.toFixed(2)}</p>
         </div>
         <div className="bg-gray-800 rounded-xl p-4">
           <span className="text-gray-400 text-xs uppercase tracking-wide">
@@ -80,12 +87,9 @@ export function DividendsReceived() {
           </thead>
           <tbody>
             {data.map((d, i) => (
-              <>
+              <Fragment key={d.symbol}>
                 <tr
-                  key={d.symbol}
-                  onClick={() =>
-                    setExpanded((p) => (p === d.symbol ? null : d.symbol))
-                  }
+                  onClick={() => setExpanded((p) => (p === d.symbol ? null : d.symbol))}
                   className={`border-t border-gray-700 cursor-pointer hover:bg-gray-800/60 transition-colors ${
                     i % 2 === 0 ? "bg-gray-900" : ""
                   }`}
@@ -93,9 +97,7 @@ export function DividendsReceived() {
                   <td className="px-4 py-3 text-gray-500 text-xs">
                     {expanded === d.symbol ? "▼" : "▶"}
                   </td>
-                  <td className="px-4 py-3 font-bold text-indigo-400">
-                    {d.symbol}
-                  </td>
+                  <td className="px-4 py-3 font-bold text-indigo-400">{d.symbol}</td>
                   <td className="px-4 py-3 text-right text-gray-300">
                     {d.byYear.reduce((s, y) => s + y.payments, 0)}
                   </td>
@@ -109,14 +111,9 @@ export function DividendsReceived() {
 
                 {/* Detalle expandible */}
                 {expanded === d.symbol && (
-                  <DividendReceivedDetail
-                    key={`detail-${d.symbol}`}
-                    symbol={d.symbol}
-                    byYear={d.byYear}
-                    onDeleted={load}
-                  />
+                  <DividendReceivedDetail symbol={d.symbol} byYear={d.byYear} onDeleted={reload} />
                 )}
-              </>
+              </Fragment>
             ))}
           </tbody>
         </table>
@@ -126,7 +123,7 @@ export function DividendsReceived() {
         <DividendReceivedForm
           onSuccess={() => {
             setShowForm(false);
-            load();
+            reload();
           }}
           onCancel={() => setShowForm(false)}
         />

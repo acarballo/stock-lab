@@ -1,6 +1,7 @@
 import YahooFinance from "yahoo-finance2";
 import { prisma } from "../db/prismaClient";
 import { logger } from "../utils/logger";
+import { classifyDividendFrequency } from "../services/dividendFrequency";
 
 const yahooFinance = new YahooFinance();
 
@@ -86,22 +87,5 @@ export async function calculateDividendFrequency(symbol: string): Promise<string
     select: { exDate: true },
   });
 
-  if (dividends.length < 2) return "unknown";
-
-  // Calcular intervalos en días entre pagos consecutivos
-  const intervals: number[] = [];
-  for (let i = 0; i < dividends.length - 1; i++) {
-    const diffMs = dividends[i].exDate.getTime() - dividends[i + 1].exDate.getTime();
-    const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
-    intervals.push(diffDays);
-  }
-
-  // Media de intervalos
-  const avg = intervals.reduce((a, b) => a + b, 0) / intervals.length;
-
-  if (avg <= 45) return "monthly";
-  else if (avg <= 105) return "quarterly";
-  else if (avg <= 200) return "semiannual";
-  else if (avg <= 400) return "annual";
-  else return "unknown";
+  return classifyDividendFrequency(dividends.map((d) => d.exDate));
 }

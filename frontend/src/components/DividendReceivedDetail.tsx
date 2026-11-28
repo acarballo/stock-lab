@@ -16,26 +16,40 @@ interface Props {
 export function DividendReceivedDetail({ symbol, byYear, onDeleted }: Props) {
   const [rows, setRows] = useState<DividendReceived[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
-  function load() {
+  function reload() {
+    setError(null);
     setLoading(true);
-    apiClient
-      .getDividendsReceived(symbol)
-      .then(setRows)
-      .finally(() => setLoading(false));
+    setReloadKey((key) => key + 1);
   }
 
   useEffect(() => {
-    load();
-  }, [symbol]);
+    let cancelled = false;
+    apiClient
+      .getDividendsReceived(symbol)
+      .then((data) => {
+        if (!cancelled) setRows(data);
+      })
+      .catch(() => {
+        if (!cancelled) setError("Error cargando los dividendos");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [symbol, reloadKey]);
 
   async function handleDelete(id: number) {
     if (!confirm("¿Eliminar este dividendo?")) return;
     setDeleting(id);
     try {
       await apiClient.deleteDividendReceived(id);
-      load();
+      reload();
       onDeleted();
     } finally {
       setDeleting(null);
@@ -45,10 +59,7 @@ export function DividendReceivedDetail({ symbol, byYear, onDeleted }: Props) {
   if (loading) {
     return (
       <tr>
-        <td
-          colSpan={5}
-          className="px-6 py-3 bg-gray-800/50 text-gray-500 text-sm text-center"
-        >
+        <td colSpan={5} className="px-6 py-3 bg-gray-800/50 text-gray-500 text-sm text-center">
           Cargando...
         </td>
       </tr>
@@ -70,6 +81,7 @@ export function DividendReceivedDetail({ symbol, byYear, onDeleted }: Props) {
     <tr>
       <td colSpan={5} className="p-0 bg-gray-800/40">
         <div className="px-8 py-3 border-t border-gray-700/50 space-y-4">
+          {error && <p className="text-red-400 text-xs">{error}</p>}
           {Object.entries(rowsByYear)
             .sort(([a], [b]) => Number(b) - Number(a))
             .map(([year, yearRows]) => {
@@ -88,13 +100,7 @@ export function DividendReceivedDetail({ symbol, byYear, onDeleted }: Props) {
                       <span className="text-red-400">
                         Retención: €
                         {yearRows
-                          .reduce(
-                            (s, r) =>
-                              s +
-                              r.withheldLocal / r.exchangeRate +
-                              r.withheldEur,
-                            0,
-                          )
+                          .reduce((s, r) => s + r.withheldLocal / r.exchangeRate + r.withheldEur, 0)
                           .toFixed(2)}
                       </span>
                     </div>
@@ -121,19 +127,13 @@ export function DividendReceivedDetail({ symbol, byYear, onDeleted }: Props) {
                       {yearRows.map((r) => (
                         <tr key={r.id} className="border-t border-gray-700/30">
                           <td className="py-1.5 text-gray-300">
-                            {new Date(r.paymentDate).toLocaleDateString(
-                              "es-ES",
-                            )}
+                            {new Date(r.paymentDate).toLocaleDateString("es-ES")}
                           </td>
                           <td className="py-1.5 text-gray-400">
                             {new Date(r.exDate).toLocaleDateString("es-ES")}
                           </td>
-                          <td className="py-1.5 text-right text-gray-300">
-                            {r.shares}
-                          </td>
-                          <td className="py-1.5 text-right text-gray-400">
-                            {r.currency}
-                          </td>
+                          <td className="py-1.5 text-right text-gray-300">{r.shares}</td>
+                          <td className="py-1.5 text-right text-gray-400">{r.currency}</td>
                           <td className="py-1.5 text-right text-gray-300">
                             {r.grossPerShare.toFixed(4)}
                           </td>

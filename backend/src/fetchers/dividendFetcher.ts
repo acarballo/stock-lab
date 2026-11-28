@@ -30,7 +30,9 @@ export async function fetchDividends(symbol: string): Promise<DividendEvent[]> {
 
     // Yahoo devuelve un objeto con timestamps como keys
     // { "1234567890": { amount: 0.23, date: 1234567890 }, ... }
-    const dividends: DividendEvent[] = Object.values(rawDividends).map((d: any) => ({
+    const events = Object.values(rawDividends as Record<string, { date: number; amount: number }>);
+
+    const dividends: DividendEvent[] = events.map((d) => ({
       symbol,
       exDate: new Date(d.date * 1000),
       amount: d.amount,

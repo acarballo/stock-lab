@@ -1,6 +1,7 @@
 import "dotenv/config";
 import axios from "axios";
 import { prisma } from "../db/prismaClient";
+import { backfillSymbolHistory } from "../services/quoteHistory";
 import { logger } from "../utils/logger";
 
 interface SymbolInfo {
@@ -62,6 +63,10 @@ async function addSymbol(symbol: string) {
   });
 
   logger.info(`✓ ${upper} — "${name}" (${currency}) añadido correctamente`);
+
+  const bars = await backfillSymbolHistory(upper);
+  logger.info(`✓ ${upper} → ${bars} barras diarias importadas`);
+
   await prisma.$disconnect();
 }
 
@@ -69,8 +74,8 @@ async function addSymbol(symbol: string) {
 const symbol = process.argv[2];
 
 if (!symbol) {
-  console.error("❌ Uso: npm run symbol:add <SYMBOL>");
-  console.error("   Ejemplo: npm run symbol:add TSLA");
+  logger.error("❌ Uso: npm run symbol:add <SYMBOL>");
+  logger.error("   Ejemplo: npm run symbol:add TSLA");
   process.exit(1);
 }
 

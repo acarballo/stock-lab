@@ -1,6 +1,7 @@
 import { FastifyInstance } from "fastify";
 import { prisma } from "../../db/prismaClient";
 import { dateRangeSchema } from "../schemas";
+import type { Prisma } from "../../generated/prisma/client.js";
 
 export async function forexRoutes(app: FastifyInstance) {
   // GET /forex/USD/EUR
@@ -29,7 +30,7 @@ export async function forexRoutes(app: FastifyInstance) {
         limit?: number;
       };
 
-      const where: any = {
+      const where: Prisma.ExchangeRateWhereInput = {
         base: base.toUpperCase(),
         quote: quote.toUpperCase(),
       };

@@ -1,6 +1,7 @@
 import axios from "axios";
 import { z } from "zod";
 import { logger } from "../utils/logger";
+import { resolveDailyTimestamp } from "../services/quoteStorage";
 
 const QuoteSchema = z.object({
   symbol: z.string(),
@@ -13,6 +14,16 @@ const QuoteSchema = z.object({
 });
 
 export type Quote = z.infer<typeof QuoteSchema>;
+
+export interface DailyBar {
+  symbol: string;
+  timestamp: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+}
 
 export async function fetchQuote(symbol: string): Promise<Quote | null> {
   try {
@@ -39,7 +50,12 @@ export async function fetchQuote(symbol: string): Promise<Quote | null> {
 
     const volume = indicators?.volume?.[0] ?? meta.regularMarketVolume ?? 0;
 
-    const timestamp = result.timestamp?.[0] ?? meta.regularMarketTime;
+    const timestamp = resolveDailyTimestamp(
+      result.timestamp?.[0],
+      meta.regularMarketTime,
+      meta.gmtoffset,
+    );
+    if (timestamp == null) throw new Error("Sin timestamp de mercado");
 
     // Log para ver qué devuelve Yahoo exactamente
     logger.info(`Raw ${symbol} → open:${open} high:${high} low:${low} close:${close}`);
@@ -58,5 +74,53 @@ export async function fetchQuote(symbol: string): Promise<Quote | null> {
   } catch (err) {
     logger.error(`Error fetching ${symbol}: ${(err as Error).message}`);
     return null;
+  }
+}
+
+/**
+ * Descarga el histórico diario de Yahoo para rellenar la gráfica.
+ * Devuelve una barra por día de mercado (sin barras incompletas).
+ */
+export async function fetchDailyHistory(symbol: string, range = "1y"): Promise<DailyBar[]> {
+  try {
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${symbol}`;
+    const { data } = await axios.get(url, {
+      params: { interval: "1d", range },
+      headers: { "User-Agent": "Mozilla/5.0" },
+    });
+
+    const result = data?.chart?.result?.[0];
+    if (!result) throw new Error("Respuesta vacía");
+
+    const timestamps: number[] = result.timestamp ?? [];
+    const indicators = result.indicators?.quote?.[0];
+    if (!indicators) return [];
+
+    const bars: DailyBar[] = [];
+
+    for (let i = 0; i < timestamps.length; i++) {
+      const open = indicators.open?.[i];
+      const high = indicators.high?.[i];
+      const low = indicators.low?.[i];
+      const close = indicators.close?.[i];
+
+      if ([open, high, low, close].some((value) => value == null)) continue;
+
+      bars.push({
+        symbol,
+        timestamp: timestamps[i],
+        open: open as number,
+        high: high as number,
+        low: low as number,
+        close: close as number,
+        volume: indicators.volume?.[i] ?? 0,
+      });
+    }
+
+    logger.info(`${symbol} → ${bars.length} barras diarias (${range})`);
+    return bars;
+  } catch (err) {
+    logger.error(`Error fetching history ${symbol}: ${(err as Error).message}`);
+    return [];
   }
 }

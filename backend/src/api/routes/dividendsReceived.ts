@@ -1,5 +1,20 @@
 import { FastifyInstance } from "fastify";
 import { prisma } from "../../db/prismaClient";
+import type { DividendReceived, Prisma } from "../../generated/prisma/client.js";
+
+interface YearSummary {
+  year: number;
+  netEur: number;
+  withheld: number;
+  payments: number;
+}
+
+interface SymbolDividendSummary {
+  symbol: string;
+  totalNetEur: number;
+  totalWithheld: number;
+  byYear: Record<number, YearSummary>;
+}
 
 export async function dividendsReceivedRoutes(app: FastifyInstance) {
   // GET /dividends-received
@@ -21,7 +36,7 @@ export async function dividendsReceivedRoutes(app: FastifyInstance) {
     async (req) => {
       const { symbol, year } = req.query as { symbol?: string; year?: number };
 
-      const where: any = {};
+      const where: Prisma.DividendReceivedWhereInput = {};
       if (symbol) where.symbol = symbol.toUpperCase();
       if (year) {
         where.paymentDate = {
@@ -54,7 +69,7 @@ export async function dividendsReceivedRoutes(app: FastifyInstance) {
       });
 
       // Agrupar por símbolo
-      const bySymbol: Record<string, any> = {};
+      const bySymbol: Record<string, SymbolDividendSummary> = {};
 
       for (const r of rows) {
         const symbol = r.symbol;
@@ -67,9 +82,10 @@ export async function dividendsReceivedRoutes(app: FastifyInstance) {
           bySymbol[symbol].byYear[year] = { year, netEur: 0, withheld: 0, payments: 0 };
         }
 
+        const exchangeRate = Number(r.exchangeRate);
         bySymbol[symbol].totalNetEur += Number(r.netAmountEur);
         bySymbol[symbol].totalWithheld +=
-          Number(r.withheldEur) + Number(r.withheldLocal) / Number(r.exchangeRate);
+          Number(r.withheldEur) + localToEur(Number(r.withheldLocal), exchangeRate);
         bySymbol[symbol].byYear[year].netEur += Number(r.netAmountEur);
         bySymbol[symbol].byYear[year].withheld += Number(r.withheldEur);
         bySymbol[symbol].byYear[year].payments += 1;
@@ -79,7 +95,7 @@ export async function dividendsReceivedRoutes(app: FastifyInstance) {
         symbol: s.symbol,
         totalNetEur: Math.round(s.totalNetEur * 100) / 100,
         totalWithheld: Math.round(s.totalWithheld * 100) / 100,
-        byYear: Object.values(s.byYear).sort((a: any, b: any) => b.year - a.year),
+        byYear: Object.values(s.byYear).sort((a, b) => b.year - a.year),
       }));
     },
   );
@@ -137,25 +153,51 @@ export async function dividendsReceivedRoutes(app: FastifyInstance) {
             "netAmountEur",
           ],
           properties: {
-            symbol: { type: "string", description: "Símbolo (ej: AAPL)" },
+            symbol: {
+              type: "string",
+              minLength: 1,
+              maxLength: 10,
+              description: "Símbolo (ej: AAPL)",
+            },
             paymentDate: {
               type: "string",
               format: "date",
               description: "Fecha de pago (YYYY-MM-DD)",
             },
             exDate: { type: "string", format: "date", description: "Fecha Ex-Date (YYYY-MM-DD)" },
-            shares: { type: "number", description: "Nº de acciones" },
-            currency: { type: "string", description: "Divisa local (USD, GBP...)" },
+            shares: { type: "number", exclusiveMinimum: 0, description: "Nº de acciones" },
+            currency: {
+              type: "string",
+              pattern: "^[A-Za-z]{3}$",
+              description: "Divisa local (USD, GBP...)",
+            },
             grossPerShare: {
               type: "number",
+              minimum: 0,
               description: "Rendimiento por acción en divisa local",
             },
-            grossAmountLocal: { type: "number", description: "Total bruto en divisa local" },
-            withheldLocal: { type: "number", description: "Retención origen en divisa local" },
-            exchangeRate: { type: "number", description: "Cambio divisa local → EUR" },
-            withheldEur: { type: "number", description: "Retención destino en EUR" },
-            netAmountEur: { type: "number", description: "Cantidad ingresada en cuenta en EUR" },
-            notes: { type: "string", description: "Notas opcionales" },
+            grossAmountLocal: {
+              type: "number",
+              minimum: 0,
+              description: "Total bruto en divisa local",
+            },
+            withheldLocal: {
+              type: "number",
+              minimum: 0,
+              description: "Retención origen en divisa local",
+            },
+            exchangeRate: {
+              type: "number",
+              exclusiveMinimum: 0,
+              description: "Cambio divisa local → EUR",
+            },
+            withheldEur: { type: "number", minimum: 0, description: "Retención destino en EUR" },
+            netAmountEur: {
+              type: "number",
+              minimum: 0,
+              description: "Cantidad ingresada en cuenta en EUR",
+            },
+            notes: { type: "string", maxLength: 500, description: "Notas opcionales" },
           },
         },
         response: {
@@ -165,7 +207,20 @@ export async function dividendsReceivedRoutes(app: FastifyInstance) {
       },
     },
     async (req, reply) => {
-      const body = req.body as any;
+      const body = req.body as {
+        symbol: string;
+        paymentDate: string;
+        exDate: string;
+        shares: number;
+        currency: string;
+        grossPerShare: number;
+        grossAmountLocal: number;
+        withheldLocal: number;
+        exchangeRate: number;
+        withheldEur: number;
+        netAmountEur: number;
+        notes?: string;
+      };
       const upper = body.symbol.toUpperCase().trim();
 
       const symbolExists = await prisma.symbol.findUnique({ where: { symbol: upper } });
@@ -228,7 +283,11 @@ export async function dividendsReceivedRoutes(app: FastifyInstance) {
   );
 }
 
-function mapRow(r: any) {
+function localToEur(amountLocal: number, exchangeRate: number): number {
+  return exchangeRate > 0 ? amountLocal / exchangeRate : 0;
+}
+
+function mapRow(r: DividendReceived) {
   return {
     id: r.id,
     symbol: r.symbol,

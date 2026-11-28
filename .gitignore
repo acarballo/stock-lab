@@ -142,4 +142,7 @@ vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
 
+# Backups locales de la base de datos
+backups/
+
 /src/generated/prisma

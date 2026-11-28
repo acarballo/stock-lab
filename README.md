@@ -6,7 +6,6 @@ Servicio de recopilación y consulta de datos financieros en tiempo real. Monito
 
 - Recopilación automática de cotizaciones (OHLCV) vía Yahoo Finance
 - Historial de dividendos con frecuencia calculada automáticamente
-- Datos fundamentales: income statement, balance sheet, cash flow
 - Perfil de empresa: sector, industria, ratios clave (P/E, beta, market cap)
 - Tipo de cambio USD/EUR diario vía Frankfurter API (BCE)
 - Gestión de cartera: registro de compras y ventas con P&L en EUR
@@ -35,8 +34,12 @@ cd stock-lab
 
 ### 2. Instalar dependencias
 
+Hay dos proyectos independientes (`backend/` y `frontend/`), cada uno con su propio lockfile:
+
 ```bash
-npm install
+npm install                 # raíz: solo instala concurrently
+npm install --prefix backend
+npm install --prefix frontend
 ```
 
 ### 3. Configurar variables de entorno
@@ -53,6 +56,7 @@ Edita `.env`:
 DATABASE_URL="mysql://USUARIO:PASSWORD@127.0.0.1:3306/stock_lab"
 FETCH_INTERVAL_MINUTES=5
 API_PORT=3000
+API_HOST=0.0.0.0
 ```
 
 > **Nota:** Usa `127.0.0.1` en lugar de `localhost` para evitar problemas de resolución de host con MySQL.
@@ -75,17 +79,17 @@ FLUSH PRIVILEGES;
 
 ### 5. Aplicar el esquema de base de datos
 
-```bash
-npx prisma db push
-```
-
-### 6. Generar el cliente de Prisma
+Desde `backend/`:
 
 ```bash
-npx prisma generate
+npm run db:push
 ```
 
-### 7. Añadir los primeros símbolos a monitorizar
+Esto ejecuta `prisma db push` y `prisma generate`.
+
+### 6. Añadir los primeros símbolos a monitorizar
+
+Desde `backend/`:
 
 ```bash
 npm run symbol:add AAPL
@@ -96,7 +100,9 @@ npm run symbol:add AMZN
 
 Cada comando busca automáticamente el nombre de la empresa en Yahoo Finance y la registra en la base de datos.
 
-### 8. Arrancar el servicio
+### 7. Arrancar el servicio
+
+Desde la raíz (levanta backend y frontend a la vez):
 
 ```bash
 npm run dev
@@ -118,58 +124,68 @@ Deberías ver en consola:
 
 ```
 stock-lab/
-├── prisma/
-│   └── schema.prisma            # Esquema de base de datos
-├── src/
-│   ├── index.ts                 # Entry point
-│   ├── api/
-│   │   ├── server.ts            # Servidor Fastify
-│   │   ├── routes/              # Endpoints REST
-│   │   │   ├── symbols.ts       # GET/POST /symbols
-│   │   │   ├── quotes.ts        # GET /quotes/:symbol
-│   │   │   ├── dividends.ts     # GET /dividends/:symbol
-│   │   │   ├── forex.ts         # GET /forex/:base/:quote
-│   │   │   ├── positions.ts     # GET/POST /positions
-│   │   │   └── dashboard.ts     # GET /dashboard
-│   │   └── schemas/             # Schemas de validación
-│   ├── db/
-│   │   └── prismaClient.ts      # Instancia de Prisma
-│   ├── fetchers/                # Lógica de obtención de datos
-│   │   ├── yahooFetcher.ts      # Cotizaciones
-│   │   ├── dividendFetcher.ts   # Dividendos
-│   │   ├── profileFetcher.ts    # Perfil de empresa y ratios
-│   │   └── forexFetcher.ts      # Tipos de cambio
-│   ├── scheduler/               # Ejecución periódica
-│   │   ├── quoteScheduler.ts    # Cotizaciones (cada N minutos)
-│   │   ├── dividendScheduler.ts # Dividendos (diario 06:00)
-│   │   ├── profileScheduler.ts  # Perfiles (semanal dom 08:00)
-│   │   └── forexScheduler.ts    # Forex (diario 17:00 L-V)
-│   ├── scripts/
-│   │   └── addSymbol.ts         # CLI para añadir símbolos
-│   └── utils/
-│       └── logger.ts            # Logger con timestamp
-├── .env                         # Variables de entorno (no subir a git)
-├── .env.example                 # Plantilla de variables de entorno
-├── prisma.config.ts             # Configuración de Prisma 7
-└── tsconfig.json
+├── backend/
+│   ├── prisma/
+│   │   └── schema.prisma        # Esquema de base de datos
+│   ├── prisma.config.ts         # Configuración de Prisma 7
+│   ├── src/
+│   │   ├── index.ts             # Entry point y schedulers
+│   │   ├── api/
+│   │   │   ├── server.ts        # Servidor Fastify
+│   │   │   ├── routes/          # Endpoints REST (se registran en server.ts)
+│   │   │   └── schemas/         # Schemas de validación
+│   │   ├── db/prismaClient.ts   # Instancia de Prisma (adapter MariaDB)
+│   │   ├── fetchers/            # Yahoo Finance y Frankfurter
+│   │   ├── scheduler/           # Ejecución periódica
+│   │   ├── services/            # Divisas, frecuencia y almacenamiento diario
+│   │   ├── scripts/             # addSymbol, backfill de cotizaciones y dedupe
+│   │   └── utils/               # Logger y concurrencia
+│   ├── tests/                   # Tests de Vitest
+│   └── .env                     # Variables de entorno (no subir a git)
+├── frontend/
+│   ├── src/                     # React 19 + Vite + Tailwind v4
+│   └── tests/                   # Tests de Vitest
+└── package.json                 # Scripts para levantar ambos proyectos
 ```
 
 ---
 
 ## Scripts disponibles
 
+Salvo `npm run dev` en la raíz, los comandos se ejecutan dentro de `backend/`.
+
 | Comando                       | Descripción                                           |
 | ----------------------------- | ----------------------------------------------------- |
 | `npm run dev`                 | Arranca el servicio en modo desarrollo con hot reload |
-| `npm run build`               | Compila TypeScript a JavaScript                       |
-| `npm run start`               | Arranca el servicio compilado (producción)            |
-| `npm run symbol:add <SYMBOL>` | Añade un símbolo a monitorizar                        |
-| `npm run db:push`             | Aplica el schema a la base de datos                   |
+| `npm run build`               | Compila TypeScript a `dist/`                          |
+| `npm run start`               | Arranca el servicio compilado (`dist/src/index.js`)   |
+| `npm run typecheck`           | Comprueba tipos sin emitir                            |
+| `npm test`                    | Ejecuta los tests de Vitest                           |
+| `npm run symbol:add <SYMBOL>` | Añade un símbolo y descarga su histórico diario       |
+| `npm run quotes:backfill [-- --symbol=AAPL] [-- --range=1y]` | Rellena el histórico diario de cotizaciones |
+| `npm run db:dedupe-quotes [-- --apply] [-- --symbol=AAPL]`   | Deja una fila por símbolo y día (dry-run por defecto) |
+| `npm run db:push`             | Aplica el schema y regenera el cliente de Prisma      |
 | `npm run db:generate`         | Regenera el cliente de Prisma                         |
 | `npm run db:studio`           | Abre Prisma Studio (UI de base de datos)              |
 | `npm run lint`                | Ejecuta ESLint                                        |
 | `npm run lint:fix`            | Corrige errores de ESLint automáticamente             |
 | `npm run format`              | Formatea el código con Prettier                       |
+| `npm run format:check`        | Verifica el formato sin escribir                      |
+
+### Frontend
+
+Desde `frontend/` o con `npm run dev:frontend` en la raíz. Vite sirve en
+`http://localhost:5173` y redirige `/api` al backend en `:3000` (eliminando el
+prefijo).
+
+| Comando             | Descripción                        |
+| ------------------- | ---------------------------------- |
+| `npm run dev`       | Servidor de desarrollo Vite        |
+| `npm run typecheck` | Comprueba tipos                    |
+| `npm test`          | Tests de Vitest                    |
+| `npm run lint`      | Ejecuta ESLint                     |
+| `npm run format`    | Formatea con Prettier              |
+| `npm run build`     | Build de producción en `dist/`     |
 
 ---
 
@@ -181,6 +197,7 @@ La API está disponible en `http://localhost:3000` y documentada con Swagger UI 
 
 | Método | Endpoint              | Descripción                            |
 | ------ | --------------------- | -------------------------------------- |
+| `GET`  | `/health`             | Estado del servicio y de la base de datos |
 | `GET`  | `/symbols`            | Lista todos los símbolos activos       |
 | `POST` | `/symbols`            | Dar de alta un nuevo símbolo           |
 | `GET`  | `/symbols/:symbol`    | Detalle completo de un símbolo         |
@@ -234,6 +251,19 @@ curl http://localhost:3000/positions/summary
 | Tipo de cambio USD/EUR | Diario (L-V)   | 17:00                  |
 | Perfil de empresa      | Semanal        | Domingos 08:00         |
 
+### Almacenamiento de cotizaciones
+
+- `stocks` guarda **una única fila por símbolo y día de mercado** (OHLCV). El
+  scheduler actualiza esa fila en cada sondeo; no se acumulan filas cada N
+  minutos.
+- Al dar de alta un símbolo se descarga en segundo plano su histórico diario de
+  1 año para que la gráfica tenga datos desde el primer momento.
+- Para normalizar datos antiguos: primero `npm run db:dedupe-quotes` (dry-run) y
+  `npm run db:dedupe-quotes -- --apply` para agrupar las filas intradía, y
+  después `npm run quotes:backfill` para sobrescribir cada día con el OHLCV
+  diario definitivo de Yahoo. El dedupe guarda un backup JSON en
+  `backend/backups/` (ignorado por git).
+
 ---
 
 ## Base de datos
@@ -251,7 +281,7 @@ O conectarte directamente con cualquier cliente MySQL (HeidiSQL, DBeaver, TableP
 | Tabla            | Descripción                                |
 | ---------------- | ------------------------------------------ |
 | `symbols`        | Símbolos monitorizados con perfil y ratios |
-| `stocks`         | Historial de cotizaciones OHLCV            |
+| `stocks`         | Cotizaciones OHLCV diarias (una fila/día)  |
 | `dividends`      | Historial de dividendos                    |
 | `exchange_rates` | Tipos de cambio diarios                    |
 | `positions`      | Operaciones de cartera (compras y ventas)  |

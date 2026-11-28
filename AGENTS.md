@@ -1,0 +1,31 @@
+# AGENTS.md
+
+## Repo shape
+- Two independent npm projects, no workspace tooling: `backend/` (Fastify + Prisma 7 + MySQL) and `frontend/` (React 19 + Vite + Tailwind v4). Root `package.json` only runs both with `concurrently`.
+- Each dir has its own `package.json`, lockfile and `node_modules`; run `npm install` inside `backend/` and `frontend/` separately. Root `npm install` only installs `concurrently`.
+- Real paths are `backend/src`, `backend/prisma`, `frontend/src`. `README.md` covers both but trusts `package.json` scripts over prose.
+
+## Setup
+- Backend needs `backend/.env` with `DATABASE_URL`, `FETCH_INTERVAL_MINUTES`, `API_PORT`, optional `API_HOST` (copy `backend/.env.example`), a MySQL database, then `npm run db:push` (runs `prisma db push && prisma generate`).
+- Use `127.0.0.1` in `DATABASE_URL`, not `localhost` (documented MySQL resolution issue).
+- Prisma 7 reads `DATABASE_URL` through `backend/prisma.config.ts`, so always run Prisma/npm scripts with cwd = `backend/`.
+- `backend/src/generated/prisma` is git-tracked (the root `.gitignore` pattern `/src/generated/prisma` does not match it). After editing `prisma/schema.prisma`, regenerate and commit updated output. Imports use `../generated/prisma/client.js` with explicit `.js`.
+
+## Commands
+- Root: `npm run dev` (backend + frontend concurrently); `npm run dev:backend` / `npm run dev:frontend` for one side.
+- Backend (`backend/`): `npm run dev` → API on `:3000`, Swagger at `/docs`, health at `/health`. Verify with `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build`.
+- Quote maintenance: `npm run quotes:backfill [-- --symbol=AAPL] [-- --range=1y]` fills daily history; `npm run db:dedupe-quotes [-- --apply] [-- --symbol=AAPL]` collapses intraday rows (dry-run unless `--apply`).
+- Frontend (`frontend/`): `npm run dev` → Vite `:5173`; it proxies `/api` to `:3000` and strips the prefix. Call the backend via relative `/api` (see `frontend/src/lib/api.ts`); never hardcode `localhost:3000`. Verify with `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build`.
+- Tests are Vitest, colocated under `backend/tests/` and `frontend/tests/` (outside `src`, so `tsc -b` does not typecheck them). Vite dev does not typecheck.
+- CI (`.github/workflows/ci.yml`) runs typecheck, lint, format check, tests and build for both dirs on Node 22.
+
+## Conventions and gotchas
+- Backend formatting: double quotes, semicolons, trailing commas, print width 100 (`.prettierrc`); ESLint enforces `prettier/prettier` as an error. Frontend mirrors it with its own `.prettierrc`.
+- Route modules in `backend/src/api/routes/*.ts` are registered manually in `backend/src/api/server.ts`; add new routes there. `/health` lives directly in `server.ts`.
+- Prisma `Decimal`/`BigInt` values must be converted with `Number()` before returning JSON (see route `mapRow`/`mapPosition` helpers).
+- Schedulers start on boot (quotes immediately, dividends/profiles staggered, forex awaited), so startup needs DB + network. Forex imports full history from 2020 only when `exchange_rates` is empty; daily pairs are extended dynamically with each symbol currency.
+- `stocks` stores **one row per symbol per trading day**. `quoteScheduler` reuses the canonical day timestamp (`services/quoteStorage.ts`) so polling every N minutes updates today's row instead of inserting new ones. `stocks.timestamp` is the daily bar/session time, not the last poll time.
+- Adding a symbol triggers a background backfill (`services/quoteHistory.ts`); existing symbols need `quotes:backfill`. To normalize legacy intraday data: dedupe first (`db:dedupe-quotes --apply`), then backfill so each day gets Yahoo's final OHLCV. `db:dedupe-quotes --apply` is destructive and writes a JSON backup to `backend/backups/` (gitignored).
+- Portfolio currency conversion lives in `backend/src/services/currency.ts` via `getEurRate`: EUR→1, `GBX`→GBP/EUR÷100, otherwise `<currency>/EUR` (or its inverse). Missing rates return `null` (UI shows “—”), never an incorrect USD fallback.
+- Request validation uses Fastify JSON schemas: `shares` and `exchangeRate` must be > 0; keep `minimum`/`exclusiveMinimum` when adding numeric fields.
+- `backend/tsconfig.json` uses `rootDir: "."`, so `npm run build` emits `dist/src/index.js`; `npm run start` points there. `npm run symbol:add` runs through `tsx`.

@@ -1,6 +1,7 @@
 import { FastifyInstance } from "fastify";
 import { prisma } from "../../db/prismaClient";
 import { symbolParamSchema, dateRangeSchema } from "../schemas";
+import type { Prisma } from "../../generated/prisma/client.js";
 
 export async function quoteRoutes(app: FastifyInstance) {
   // GET /quotes/:symbol
@@ -22,7 +23,7 @@ export async function quoteRoutes(app: FastifyInstance) {
         limit?: number;
       };
 
-      const where: any = { symbol: symbol.toUpperCase() };
+      const where: Prisma.StockWhereInput = { symbol: symbol.toUpperCase() };
       if (from || to) {
         where.timestamp = {};
         if (from) where.timestamp.gte = new Date(from);

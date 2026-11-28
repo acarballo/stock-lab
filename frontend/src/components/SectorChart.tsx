@@ -44,8 +44,7 @@ export function SectorChart({ positions, symbols }: SectorChartProps) {
     if (!p.currentValueEur || p.fullySold) continue;
     const sector = symbols[p.symbol] ?? "Sin sector";
     if (!sectorMap[sector]) sectorMap[sector] = {};
-    sectorMap[sector][p.symbol] =
-      (sectorMap[sector][p.symbol] ?? 0) + p.currentValueEur;
+    sectorMap[sector][p.symbol] = (sectorMap[sector][p.symbol] ?? 0) + p.currentValueEur;
   }
 
   const total = Object.values(sectorMap)
@@ -73,17 +72,13 @@ export function SectorChart({ positions, symbols }: SectorChartProps) {
 
   if (data.length === 0) return null;
 
-  const selected = data.find((d) => d.name === selectedSector) ?? null;
-
   function handleSectorClick(name: string) {
     setSelectedSector((prev) => (prev === name ? null : name));
   }
 
   return (
     <div className="bg-gray-800 rounded-xl p-4">
-      <h3 className="text-gray-300 text-sm font-medium mb-4">
-        Distribución por sector
-      </h3>
+      <h3 className="text-gray-300 text-sm font-medium mb-4">Distribución por sector</h3>
 
       <div className="flex flex-col lg:flex-row items-start gap-6">
         {/* Tarta */}
@@ -98,18 +93,16 @@ export function SectorChart({ positions, symbols }: SectorChartProps) {
                 outerRadius={95}
                 paddingAngle={2}
                 dataKey="value"
-                onClick={(entry) => handleSectorClick(entry.name)}
+                onClick={(entry: { name?: string }) => {
+                  if (entry?.name) handleSectorClick(entry.name);
+                }}
                 style={{ cursor: "pointer" }}
               >
                 {data.map((d, i) => (
                   <Cell
                     key={i}
                     fill={d.color}
-                    opacity={
-                      selectedSector === null || selectedSector === d.name
-                        ? 1
-                        : 0.3
-                    }
+                    opacity={selectedSector === null || selectedSector === d.name ? 1 : 0.3}
                     stroke={selectedSector === d.name ? "white" : "transparent"}
                     strokeWidth={2}
                   />
@@ -121,10 +114,15 @@ export function SectorChart({ positions, symbols }: SectorChartProps) {
                   border: "none",
                   borderRadius: 8,
                 }}
-                formatter={(value: number, _: any, entry: any) => [
-                  `€${value.toFixed(2)} (${entry.payload.pct}%)`,
-                  entry.payload.name,
-                ]}
+                formatter={(value, _name, item) => {
+                  const payload = (
+                    item as unknown as { payload?: { pct?: number; name?: string } } | undefined
+                  )?.payload;
+                  return [
+                    `€${Number(value ?? 0).toFixed(2)} (${payload?.pct ?? 0}%)`,
+                    payload?.name ?? "",
+                  ];
+                }}
               />
             </PieChart>
           </ResponsiveContainer>
@@ -139,9 +137,7 @@ export function SectorChart({ positions, symbols }: SectorChartProps) {
               <button
                 onClick={() => handleSectorClick(d.name)}
                 className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg transition-colors text-left ${
-                  selectedSector === d.name
-                    ? "bg-gray-700/80"
-                    : "hover:bg-gray-700/40"
+                  selectedSector === d.name ? "bg-gray-700/80" : "hover:bg-gray-700/40"
                 }`}
               >
                 {/* Color */}
@@ -153,16 +149,10 @@ export function SectorChart({ positions, symbols }: SectorChartProps) {
                 {/* Nombre y barra */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-gray-300 text-sm font-medium truncate">
-                      {d.name}
-                    </span>
+                    <span className="text-gray-300 text-sm font-medium truncate">{d.name}</span>
                     <div className="flex items-center gap-2 ml-2 flex-shrink-0">
-                      <span className="text-white text-sm font-medium">
-                        €{d.value.toFixed(2)}
-                      </span>
-                      <span className="text-gray-400 text-xs w-10 text-right">
-                        {d.pct}%
-                      </span>
+                      <span className="text-white text-sm font-medium">€{d.value.toFixed(2)}</span>
+                      <span className="text-gray-400 text-xs w-10 text-right">{d.pct}%</span>
                       <span className="text-gray-500 text-xs">
                         {selectedSector === d.name ? "▲" : "▼"}
                       </span>
@@ -218,9 +208,7 @@ export function SectorChart({ positions, symbols }: SectorChartProps) {
                       {d.companies.length} empresa
                       {d.companies.length !== 1 ? "s" : ""}
                     </span>
-                    <span className="text-gray-400 text-xs">
-                      Total €{d.value.toFixed(2)}
-                    </span>
+                    <span className="text-gray-400 text-xs">Total €{d.value.toFixed(2)}</span>
                   </div>
                 </div>
               )}
@@ -230,9 +218,7 @@ export function SectorChart({ positions, symbols }: SectorChartProps) {
           {/* Total cartera */}
           <div className="border-t border-gray-700 pt-2 flex justify-between mt-2">
             <span className="text-gray-400 text-sm">Total cartera</span>
-            <span className="text-white font-bold text-sm">
-              €{total.toFixed(2)}
-            </span>
+            <span className="text-white font-bold text-sm">€{total.toFixed(2)}</span>
           </div>
         </div>
       </div>

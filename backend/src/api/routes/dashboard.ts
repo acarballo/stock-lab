@@ -17,54 +17,82 @@ export async function dashboardRoutes(app: FastifyInstance) {
         orderBy: { symbol: "asc" },
       });
 
-      const result = await Promise.all(
-        symbols.map(async (s) => {
-          // Última cotización
-          const lastQuote = await prisma.stock.findFirst({
-            where: { symbol: s.symbol },
-            orderBy: { timestamp: "desc" },
-            select: { close: true, timestamp: true },
-          });
+      const symbolCodes = symbols.map((s) => s.symbol);
 
-          // Último dividendo
-          const lastDividend = await prisma.dividend.findFirst({
-            where: { symbol: s.symbol },
-            orderBy: { exDate: "desc" },
-            select: { amount: true, exDate: true },
-          });
-
-          const multiplier: Record<string, number> = {
-            monthly: 12,
-            quarterly: 4,
-            semiannual: 2,
-            annual: 1,
-          };
-          const mult = multiplier[s.frequency ?? ""] ?? 4;
-          const annualDividend = lastDividend ? Number(lastDividend.amount) * mult : null;
-          const price = lastQuote ? Number(lastQuote.close) : null;
-          const yieldPct =
-            annualDividend && price ? Math.round((annualDividend / price) * 10000) / 100 : null;
-
-          return {
-            symbol: s.symbol,
-            name: s.name,
-            sector: s.sector,
-            currency: s.currency ?? "USD",
-            price,
-            lastUpdated: lastQuote?.timestamp ?? null,
-            peRatio: s.peRatio ? Number(s.peRatio) : null,
-            beta: s.beta ? Number(s.beta) : null,
-            marketCap: s.marketCap ? Number(s.marketCap) : null,
-            frequency: s.frequency,
-            lastDividend: lastDividend ? Number(lastDividend.amount) : null,
-            lastExDate: lastDividend?.exDate ?? null,
-            annualDividend,
-            yieldPct,
-          };
+      const [quoteMax, dividendMax] = await Promise.all([
+        prisma.stock.groupBy({
+          by: ["symbol"],
+          where: { symbol: { in: symbolCodes } },
+          _max: { timestamp: true },
         }),
+        prisma.dividend.groupBy({
+          by: ["symbol"],
+          where: { symbol: { in: symbolCodes } },
+          _max: { exDate: true },
+        }),
+      ]);
+
+      const quoteFilters = quoteMax.flatMap((q) =>
+        q._max.timestamp ? [{ symbol: q.symbol, timestamp: q._max.timestamp }] : [],
+      );
+      const dividendFilters = dividendMax.flatMap((d) =>
+        d._max.exDate ? [{ symbol: d.symbol, exDate: d._max.exDate }] : [],
       );
 
-      return result;
+      const [latestQuotes, latestDividends] = await Promise.all([
+        quoteFilters.length
+          ? prisma.stock.findMany({
+              where: { OR: quoteFilters },
+              select: { symbol: true, close: true, timestamp: true },
+            })
+          : [],
+        dividendFilters.length
+          ? prisma.dividend.findMany({
+              where: { OR: dividendFilters },
+              select: { symbol: true, amount: true, exDate: true },
+            })
+          : [],
+      ]);
+
+      const quoteBySymbol = new Map(latestQuotes.map((q) => [q.symbol, q]));
+      const dividendBySymbol = new Map(latestDividends.map((d) => [d.symbol, d]));
+
+      const multiplier: Record<string, number> = {
+        monthly: 12,
+        quarterly: 4,
+        semiannual: 2,
+        annual: 1,
+      };
+
+      return symbols.map((s) => {
+        const lastQuote = quoteBySymbol.get(s.symbol);
+        const lastDividend = dividendBySymbol.get(s.symbol);
+
+        const mult = multiplier[s.frequency ?? ""] ?? 4;
+        const annualDividend = lastDividend ? Number(lastDividend.amount) * mult : null;
+        const price = lastQuote ? Number(lastQuote.close) : null;
+        const yieldPct =
+          annualDividend != null && price
+            ? Math.round((annualDividend / price) * 10000) / 100
+            : null;
+
+        return {
+          symbol: s.symbol,
+          name: s.name,
+          sector: s.sector,
+          currency: s.currency ?? "USD",
+          price,
+          lastUpdated: lastQuote?.timestamp ?? null,
+          peRatio: s.peRatio ? Number(s.peRatio) : null,
+          beta: s.beta ? Number(s.beta) : null,
+          marketCap: s.marketCap ? Number(s.marketCap) : null,
+          frequency: s.frequency,
+          lastDividend: lastDividend ? Number(lastDividend.amount) : null,
+          lastExDate: lastDividend?.exDate ?? null,
+          annualDividend,
+          yieldPct,
+        };
+      });
     },
   );
 }

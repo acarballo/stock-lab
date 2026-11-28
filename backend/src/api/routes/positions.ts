@@ -1,7 +1,19 @@
 import { FastifyInstance } from "fastify";
 import { prisma } from "../../db/prismaClient";
+import { getEurRate } from "../../services/currency";
+import type { Position } from "../../generated/prisma/client.js";
 
 type PositionType = "BUY" | "SELL";
+
+interface GroupedPosition {
+  symbol: string;
+  totalShares: number;
+  totalInvestedEur: number;
+  totalRecoveredEur: number;
+  totalCost: number;
+  buys: number;
+  sells: number;
+}
 
 export async function positionRoutes(app: FastifyInstance) {
   // GET /positions
@@ -78,119 +90,136 @@ export async function positionRoutes(app: FastifyInstance) {
 
           return acc;
         },
-        {} as Record<string, any>,
+        {} as Record<string, GroupedPosition>,
       );
 
-      // Enriquecer con precio actual y calcular P&L
-      const result = await Promise.all(
-        Object.values(grouped).map(async (g) => {
-          const symbolData = await prisma.symbol.findUnique({
-            where: { symbol: g.symbol },
-            select: { currency: true },
-          });
+      // Enriquecer con precio actual y calcular P&L (consultas por lotes, sin N+1)
+      const groupedList = Object.values(grouped);
+      const symbolCodes = groupedList.map((g) => g.symbol);
 
-          const currency = symbolData?.currency ?? "USD";
-
-          const lastQuote = await prisma.stock.findFirst({
-            where: { symbol: g.symbol },
-            orderBy: { timestamp: "desc" },
-            select: { close: true },
-          });
-
-          const lastForex = await prisma.exchangeRate.findFirst({
-            where: { base: "USD", quote: "EUR" },
-            orderBy: { date: "desc" },
-            select: { rate: true },
-          });
-
-          const totalDividendsReceived = await prisma.dividendReceived.aggregate({
-            where: { symbol: g.symbol },
-            _sum: { netAmountEur: true },
-            _count: { id: true },
-          });
-
-          const lastDividendReceived = await prisma.dividendReceived.findFirst({
-            where: { symbol: g.symbol },
-            orderBy: { paymentDate: "desc" },
-            select: { netAmountEur: true, paymentDate: true },
-          });
-
-          const totalDivEur = Number(totalDividendsReceived._sum.netAmountEur ?? 0);
-          const divPayments = totalDividendsReceived._count.id;
-          const yieldReal =
-            g.totalInvestedEur > 0
-              ? Math.round((totalDivEur / g.totalInvestedEur) * 10000) / 100
-              : null;
-
-          const currentPriceRaw = lastQuote ? Number(lastQuote.close) : null;
-          const usdEurRate = lastForex ? Number(lastForex.rate) : null;
-
-          let currentPriceEur: number | null = null;
-          if (currentPriceRaw !== null) {
-            if (currency === "EUR") {
-              currentPriceEur = currentPriceRaw;
-            } else if (currency === "GBX") {
-              // Buscar GBP/EUR en base de datos
-              const gbpForex = await prisma.exchangeRate.findFirst({
-                where: { base: "GBP", quote: "EUR" },
-                orderBy: { date: "desc" },
-                select: { rate: true },
-              });
-              const gbpEurRate = gbpForex ? Number(gbpForex.rate) : null;
-              currentPriceEur = gbpEurRate ? (currentPriceRaw / 100) * gbpEurRate : null;
-            } else {
-              // USD u otras divisas → convertir con USD/EUR
-              currentPriceEur = usdEurRate ? currentPriceRaw * usdEurRate : null;
-            }
-          }
-
-          // Valor actual de las acciones que quedan en cartera
-          const currentValueEur =
-            currentPriceEur && g.totalShares > 0 ? g.totalShares * currentPriceEur : null;
-
-          // Coste neto = lo invertido - lo recuperado con ventas + comisiones
-          const netInvestedEur = g.totalInvestedEur - g.totalRecoveredEur + g.totalCost;
-
-          // P&L = valor actual - coste neto
-          const plEur = currentValueEur !== null ? currentValueEur - netInvestedEur : null;
-
-          const plPct =
-            plEur !== null && netInvestedEur > 0
-              ? Math.round((plEur / netInvestedEur) * 10000) / 100
-              : null;
-
-          const totalReturnEur = (plEur ?? 0) + totalDivEur;
-          const totalReturnPct =
-            netInvestedEur > 0 ? Math.round((totalReturnEur / netInvestedEur) * 10000) / 100 : null;
-
-          return {
-            symbol: g.symbol,
-            buys: g.buys,
-            sells: g.sells,
-            totalShares: Math.round(g.totalShares * 10000) / 10000,
-            totalInvestedEur: Math.round(g.totalInvestedEur * 100) / 100,
-            totalRecoveredEur: Math.round(g.totalRecoveredEur * 100) / 100,
-            totalCost: Math.round(g.totalCost * 100) / 100,
-            netInvestedEur: Math.round(netInvestedEur * 100) / 100,
-            currentPriceRaw,
-            currentPriceEur: currentPriceEur ? Math.round(currentPriceEur * 100) / 100 : null,
-            usdEurRate,
-            currentValueEur: currentValueEur ? Math.round(currentValueEur * 100) / 100 : null,
-            plEur: plEur ? Math.round(plEur * 100) / 100 : null,
-            plPct,
-            fullySold: g.totalShares <= 0,
-            totalDivEur: Math.round(totalDivEur * 100) / 100,
-            divPayments,
-            lastDivEur: lastDividendReceived
-              ? Math.round(Number(lastDividendReceived.netAmountEur) * 100) / 100
-              : null,
-            lastDivDate: lastDividendReceived?.paymentDate ?? null,
-            yieldReal,
-            totalReturnEur: Math.round(totalReturnEur * 100) / 100,
-            totalReturnPct,
-          };
+      const [symbolRows, quoteMax, dividendGroups] = await Promise.all([
+        prisma.symbol.findMany({
+          where: { symbol: { in: symbolCodes } },
+          select: { symbol: true, currency: true },
         }),
+        prisma.stock.groupBy({
+          by: ["symbol"],
+          where: { symbol: { in: symbolCodes } },
+          _max: { timestamp: true },
+        }),
+        prisma.dividendReceived.groupBy({
+          by: ["symbol"],
+          where: { symbol: { in: symbolCodes } },
+          _sum: { netAmountEur: true },
+          _count: { id: true },
+          _max: { paymentDate: true },
+        }),
+      ]);
+
+      const quoteFilters = quoteMax.flatMap((q) =>
+        q._max.timestamp ? [{ symbol: q.symbol, timestamp: q._max.timestamp }] : [],
       );
+      const paymentFilters = dividendGroups.flatMap((d) =>
+        d._max.paymentDate ? [{ symbol: d.symbol, paymentDate: d._max.paymentDate }] : [],
+      );
+
+      const [latestQuotes, lastDividendRows] = await Promise.all([
+        quoteFilters.length
+          ? prisma.stock.findMany({
+              where: { OR: quoteFilters },
+              select: { symbol: true, close: true },
+            })
+          : [],
+        paymentFilters.length
+          ? prisma.dividendReceived.findMany({
+              where: { OR: paymentFilters },
+              select: { symbol: true, netAmountEur: true, paymentDate: true },
+            })
+          : [],
+      ]);
+
+      const currencyBySymbol = new Map(symbolRows.map((s) => [s.symbol, s.currency ?? "USD"]));
+      const quoteBySymbol = new Map(latestQuotes.map((q) => [q.symbol, q]));
+      const dividendsBySymbol = new Map(dividendGroups.map((d) => [d.symbol, d]));
+      const lastDividendBySymbol = new Map(lastDividendRows.map((d) => [d.symbol, d]));
+
+      // Precargar una sola vez la tasa de cada divisa presente en la cartera
+      const rateCache = new Map<string, number | null>();
+      const currencies = new Set(groupedList.map((g) => currencyBySymbol.get(g.symbol) ?? "USD"));
+      currencies.add("USD");
+      await Promise.all([...currencies].map((currency) => getEurRate(currency, rateCache)));
+
+      const result = groupedList.map((g) => {
+        const currency = currencyBySymbol.get(g.symbol) ?? "USD";
+        const lastQuote = quoteBySymbol.get(g.symbol);
+        const dividendGroup = dividendsBySymbol.get(g.symbol);
+        const lastDividendReceived = lastDividendBySymbol.get(g.symbol);
+
+        const eurRate = rateCache.get(currency) ?? null;
+        const usdEurRate = rateCache.get("USD") ?? null;
+
+        const totalDivEur = Number(dividendGroup?._sum.netAmountEur ?? 0);
+        const divPayments = dividendGroup?._count.id ?? 0;
+        const yieldReal =
+          g.totalInvestedEur > 0
+            ? Math.round((totalDivEur / g.totalInvestedEur) * 10000) / 100
+            : null;
+
+        const currentPriceRaw = lastQuote ? Number(lastQuote.close) : null;
+
+        const currentPriceEur =
+          currentPriceRaw !== null && eurRate !== null ? currentPriceRaw * eurRate : null;
+
+        // Valor actual de las acciones que quedan en cartera
+        const currentValueEur =
+          currentPriceEur !== null && g.totalShares > 0 ? g.totalShares * currentPriceEur : null;
+
+        // Coste neto = lo invertido - lo recuperado con ventas + comisiones
+        const netInvestedEur = g.totalInvestedEur - g.totalRecoveredEur + g.totalCost;
+
+        // P&L = valor actual - coste neto
+        const plEur = currentValueEur !== null ? currentValueEur - netInvestedEur : null;
+
+        const plPct =
+          plEur !== null && netInvestedEur > 0
+            ? Math.round((plEur / netInvestedEur) * 10000) / 100
+            : null;
+
+        const totalReturnEur = (plEur ?? 0) + totalDivEur;
+        const totalReturnPct =
+          netInvestedEur > 0 ? Math.round((totalReturnEur / netInvestedEur) * 10000) / 100 : null;
+
+        return {
+          symbol: g.symbol,
+          buys: g.buys,
+          sells: g.sells,
+          totalShares: Math.round(g.totalShares * 10000) / 10000,
+          totalInvestedEur: Math.round(g.totalInvestedEur * 100) / 100,
+          totalRecoveredEur: Math.round(g.totalRecoveredEur * 100) / 100,
+          totalCost: Math.round(g.totalCost * 100) / 100,
+          netInvestedEur: Math.round(netInvestedEur * 100) / 100,
+          currency,
+          currentPriceRaw,
+          currentPriceEur:
+            currentPriceEur !== null ? Math.round(currentPriceEur * 100) / 100 : null,
+          eurRate,
+          usdEurRate,
+          currentValueEur:
+            currentValueEur !== null ? Math.round(currentValueEur * 100) / 100 : null,
+          plEur: plEur !== null ? Math.round(plEur * 100) / 100 : null,
+          plPct,
+          fullySold: g.totalShares <= 0,
+          totalDivEur: Math.round(totalDivEur * 100) / 100,
+          divPayments,
+          lastDivEur: lastDividendReceived
+            ? Math.round(Number(lastDividendReceived.netAmountEur) * 100) / 100
+            : null,
+          lastDivDate: lastDividendReceived?.paymentDate ?? null,
+          yieldReal,
+          totalReturnEur: Math.round(totalReturnEur * 100) / 100,
+          totalReturnPct,
+        };
+      });
 
       return result.sort((a, b) => a.symbol.localeCompare(b.symbol));
     },
@@ -247,18 +276,31 @@ export async function positionRoutes(app: FastifyInstance) {
             "operationCost",
           ],
           properties: {
-            symbol: { type: "string", description: "Código del símbolo (ej: AAPL)" },
+            symbol: {
+              type: "string",
+              minLength: 1,
+              maxLength: 10,
+              description: "Código del símbolo (ej: AAPL)",
+            },
             type: { type: "string", enum: ["BUY", "SELL"], description: "Tipo de operación" },
             purchaseDate: {
               type: "string",
               format: "date",
               description: "Fecha de la operación (YYYY-MM-DD)",
             },
-            shares: { type: "number", description: "Número de títulos" },
-            pricePerShare: { type: "number", description: "Precio por acción en USD" },
-            amountEur: { type: "number", description: "Importe total en EUR" },
-            operationCost: { type: "number", description: "Coste de la operación en EUR" },
-            notes: { type: "string", description: "Notas opcionales" },
+            shares: { type: "number", exclusiveMinimum: 0, description: "Número de títulos" },
+            pricePerShare: {
+              type: "number",
+              minimum: 0,
+              description: "Precio por acción en EUR",
+            },
+            amountEur: { type: "number", minimum: 0, description: "Importe total en EUR" },
+            operationCost: {
+              type: "number",
+              minimum: 0,
+              description: "Coste de la operación en EUR",
+            },
+            notes: { type: "string", maxLength: 500, description: "Notas opcionales" },
           },
         },
         response: {
@@ -362,7 +404,7 @@ export async function positionRoutes(app: FastifyInstance) {
 }
 
 // Helper para serializar Decimal a number
-function mapPosition(p: any) {
+function mapPosition(p: Position) {
   return {
     ...p,
     shares: Number(p.shares),
