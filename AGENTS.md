@@ -18,6 +18,7 @@
 - Frontend (`frontend/`): `npm run dev` → Vite `:5173`; it proxies `/api` to `:3000` and strips the prefix. Call the backend via relative `/api` (see `frontend/src/lib/api.ts`); never hardcode `localhost:3000`. Verify with `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build`.
 - Tests are Vitest, colocated under `backend/tests/` and `frontend/tests/` (outside `src`, so `tsc -b` does not typecheck them). Vite dev does not typecheck.
 - CI (`.github/workflows/ci.yml`) runs typecheck, lint, format check, tests and build for both dirs on Node 22.
+- Deploy: `deploy/proxmox/stock-lab.sh` creates a Proxmox LXC and calls `deploy/install.sh`; `deploy/update.sh` updates an existing install. Nginx/systemd templates live in `deploy/`. The curl-to-bash URLs target `main`, so they only work after the changes are pushed.
 
 ## Conventions and gotchas
 - Backend formatting: double quotes, semicolons, trailing commas, print width 100 (`.prettierrc`); ESLint enforces `prettier/prettier` as an error. Frontend mirrors it with its own `.prettierrc`.

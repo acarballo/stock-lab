@@ -1,0 +1,20 @@
+[Unit]
+Description=Stock Lab API
+After=network-online.target mariadb.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=stocklab
+Group=stocklab
+WorkingDirectory=/opt/stock-lab/backend
+EnvironmentFile=/opt/stock-lab/backend/.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node /opt/stock-lab/backend/dist/src/index.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

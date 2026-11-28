@@ -145,6 +145,12 @@ stock-lab/
 ├── frontend/
 │   ├── src/                     # React 19 + Vite + Tailwind v4
 │   └── tests/                   # Tests de Vitest
+├── deploy/
+│   ├── proxmox/stock-lab.sh     # Crea el LXC en Proxmox e instala
+│   ├── install.sh               # Instalador interno (Debian 12)
+│   ├── update.sh                # Actualiza una instalación existente
+│   ├── nginx/                   # Configuración de Nginx
+│   └── systemd/                 # Servicio systemd del API
 └── package.json                 # Scripts para levantar ambos proyectos
 ```
 
@@ -285,6 +291,82 @@ O conectarte directamente con cualquier cliente MySQL (HeidiSQL, DBeaver, TableP
 | `dividends`      | Historial de dividendos                    |
 | `exchange_rates` | Tipos de cambio diarios                    |
 | `positions`      | Operaciones de cartera (compras y ventas)  |
+
+---
+
+## Deploy en Proxmox LXC
+
+Requisitos: Proxmox VE 8+, acceso root al host, conexión a internet y una
+plantilla Debian 12 (el script la descarga si no existe).
+
+Instalación en un comando, desde el host Proxmox:
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/acarballo/stock-lab/main/deploy/proxmox/stock-lab.sh)"
+```
+
+Por defecto crea un CT no privilegiado con 2 vCPU, 2 GB RAM, 8 GB de disco y
+DHCP en `vmbr0`. Se puede personalizar con variables de entorno:
+
+```bash
+CTID=200 CT_HOSTNAME=stock-lab CORES=2 RAM=2048 DISK=8 \
+STORAGE=local-lvm BRIDGE=vmbr0 IP=dhcp \
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/acarballo/stock-lab/main/deploy/proxmox/stock-lab.sh)"
+```
+
+Para IP estática:
+
+```bash
+IP=192.168.1.50/24 GATEWAY=192.168.1.1 \
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/acarballo/stock-lab/main/deploy/proxmox/stock-lab.sh)"
+```
+
+El instalador deja dentro del contenedor:
+
+- Debian 12, Node.js 22, MariaDB y Nginx.
+- Base de datos `stock_lab` con usuario propio y contraseña aleatoria en
+  `/opt/stock-lab/backend/.env` (permisos `600`).
+- Backend compilado como servicio systemd `stock-lab-api`.
+- Frontend compilado servido por Nginx, con `/api` redirigido a Fastify.
+
+Al terminar se muestra la IP y las URLs:
+
+- Web: `http://<ip>/`
+- Health: `http://<ip>/health`
+- Swagger: `http://<ip>/docs`
+
+No hay TLS por defecto. Si se va a exponer fuera de la LAN, ponlo detrás de un
+proxy con HTTPS o accede por VPN.
+
+### Actualizar
+
+Desde el host Proxmox:
+
+```bash
+pct exec <CTID> -- bash /opt/stock-lab/deploy/update.sh
+```
+
+O dentro del contenedor:
+
+```bash
+bash /opt/stock-lab/deploy/update.sh
+```
+
+### Logs y backup
+
+```bash
+pct exec <CTID> -- journalctl -u stock-lab-api -f
+pct exec <CTID> -- mysqldump --single-transaction -uroot stock_lab > stock_lab.sql
+```
+
+### Desinstalar
+
+```bash
+pct stop <CTID> && pct destroy <CTID>
+```
+
+El instalador también se puede ejecutar manualmente como root en una VM o
+servidor Debian 12: `bash deploy/install.sh`.
 
 ---
 
