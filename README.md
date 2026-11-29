@@ -16,10 +16,10 @@ Servicio de recopilación y consulta de datos financieros en tiempo real. Monito
 
 ## Requisitos
 
-- [Node.js](https://nodejs.org/) >= 18.18
-- [npm](https://www.npmjs.com/) >= 9
-- MySQL >= 5.7 (local o Docker)
-- TypeScript >= 5.1
+- [Node.js](https://nodejs.org/) >= 20.19 (recomendado 22)
+- [npm](https://www.npmjs.com/) >= 10
+- MySQL >= 5.7 (local o Docker; el deploy usa MariaDB)
+- TypeScript >= 6
 
 ---
 
@@ -147,7 +147,7 @@ stock-lab/
 │   └── tests/                   # Tests de Vitest
 ├── deploy/
 │   ├── proxmox/stock-lab.sh     # Crea el LXC en Proxmox e instala
-│   ├── install.sh               # Instalador interno (Debian 12)
+│   ├── install.sh               # Instalador interno (Debian 13/12)
 │   ├── update.sh                # Actualiza una instalación existente
 │   ├── nginx/                   # Configuración de Nginx
 │   └── systemd/                 # Servicio systemd del API
@@ -297,39 +297,66 @@ O conectarte directamente con cualquier cliente MySQL (HeidiSQL, DBeaver, TableP
 ## Deploy en Proxmox LXC
 
 Requisitos: Proxmox VE 8+, acceso root al host, conexión a internet y una
-plantilla Debian 12 (el script la descarga si no existe).
+plantilla Debian 13/12 (el script la descarga si no existe).
 
-Instalación en un comando, desde el host Proxmox:
+Instalación interactiva, desde el host Proxmox:
 
 ```bash
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/acarballo/stock-lab/main/deploy/proxmox/stock-lab.sh)"
 ```
 
-Por defecto crea un CT no privilegiado con 2 vCPU, 2 GB RAM, 8 GB de disco y
-DHCP en `vmbr0`. Se puede personalizar con variables de entorno:
+El menú permite elegir instalación recomendada o avanzada: versión de Debian,
+storage del contenedor y de plantillas, CTID, hostname, CPU, RAM, disco, bridge,
+repositorio y red (DHCP o IP estática).
+
+Para automatizar sin preguntas:
 
 ```bash
-CTID=200 CT_HOSTNAME=stock-lab CORES=2 RAM=2048 DISK=8 \
-STORAGE=local-lvm BRIDGE=vmbr0 IP=dhcp \
+STOCK_LAB_MODE=noninteractive \
+CTID=200 CT_HOSTNAME=stock-lab \
+CT_CORES=2 CT_RAM=2048 CT_DISK=8 \
+CT_STORAGE=local-lvm CT_BRIDGE=vmbr0 CT_IP=dhcp \
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/acarballo/stock-lab/main/deploy/proxmox/stock-lab.sh)"
 ```
 
-Para IP estática:
+Con IP estática:
 
 ```bash
-IP=192.168.1.50/24 GATEWAY=192.168.1.1 \
+CT_IP=192.168.1.50/24 CT_GATEWAY=192.168.1.1 \
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/acarballo/stock-lab/main/deploy/proxmox/stock-lab.sh)"
 ```
 
-El instalador deja dentro del contenedor:
+Variables principales:
 
-- Debian 12, Node.js 22, MariaDB y Nginx.
+| Variable | Por defecto | Descripción |
+| --- | --- | --- |
+| `STOCK_LAB_MODE` | `interactive` | `interactive`, `default`, `advanced` o `noninteractive` |
+| `CTID` | siguiente libre | ID del contenedor |
+| `CT_HOSTNAME` | `stock-lab` | Hostname del CT |
+| `CT_CORES` / `CT_RAM` / `CT_DISK` | `2` / `2048` / `8` | CPU, RAM (MB) y disco (GB) |
+| `CT_STORAGE` | `local-lvm` | Storage del contenedor |
+| `CT_TEMPLATE_STORAGE` | `local` | Storage de plantillas |
+| `CT_BRIDGE` | `vmbr0` | Bridge de red |
+| `CT_IP` | `dhcp` | IP o `dhcp` |
+| `CT_GATEWAY` | vacío | Gateway si la IP es estática |
+| `DEBIAN_MAJOR` | `13` | `13` o `12` |
+| `ROOT_PASSWORD` | aleatoria | Contraseña root del CT |
+| `REPO_URL` / `REPO_REF` | repo oficial / `main` | Fork o rama alternativa |
+
+Se mantienen como alias los nombres antiguos `CORES`, `RAM`, `DISK`, `STORAGE`,
+`BRIDGE`, `TEMPLATE_STORAGE`, `IP` y `GATEWAY`.
+
+El script clona el repositorio dentro del CT (`/opt/stock-lab`) y ejecuta el
+instalador local para que código e instalador sean la misma versión. Deja:
+
+- Debian 13/12, Node.js 22, MariaDB y Nginx.
 - Base de datos `stock_lab` con usuario propio y contraseña aleatoria en
   `/opt/stock-lab/backend/.env` (permisos `600`).
 - Backend compilado como servicio systemd `stock-lab-api`.
 - Frontend compilado servido por Nginx, con `/api` redirigido a Fastify.
+- Comando `stock-lab-update` para actualizar.
 
-Al terminar se muestra la IP y las URLs:
+Al terminar se muestra la IP, la contraseña root y las URLs:
 
 - Web: `http://<ip>/`
 - Health: `http://<ip>/health`
@@ -343,12 +370,14 @@ proxy con HTTPS o accede por VPN.
 Desde el host Proxmox:
 
 ```bash
-pct exec <CTID> -- bash /opt/stock-lab/deploy/update.sh
+pct exec <CTID> -- stock-lab-update
 ```
 
 O dentro del contenedor:
 
 ```bash
+stock-lab-update
+# equivalente a:
 bash /opt/stock-lab/deploy/update.sh
 ```
 
@@ -366,7 +395,7 @@ pct stop <CTID> && pct destroy <CTID>
 ```
 
 El instalador también se puede ejecutar manualmente como root en una VM o
-servidor Debian 12: `bash deploy/install.sh`.
+servidor Debian 13/12: `bash deploy/install.sh`.
 
 ---
 
