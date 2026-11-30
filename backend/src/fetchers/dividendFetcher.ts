@@ -1,5 +1,6 @@
 import axios from "axios";
 import { logger } from "../utils/logger";
+import { describeFetchError } from "../utils/fetchError";
 
 export interface DividendEvent {
   symbol: string;
@@ -47,9 +48,9 @@ export async function fetchDividends(
     logger.info(`${symbol} → ${dividends.length} dividendos encontrados`);
     return dividends;
   } catch (err) {
-    const message = (err as Error).message;
+    const message = describeFetchError(err, `Yahoo dividends ${symbol}`);
     onError?.(message);
-    logger.error(`Error fetching dividends ${symbol}: ${message}`);
+    logger.error(message);
     return [];
   }
 }

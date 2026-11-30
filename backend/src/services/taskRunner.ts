@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { prisma } from "../db/prismaClient";
 import { logger } from "../utils/logger";
 import { retentionCutoff } from "./freshness";
@@ -14,6 +15,7 @@ export interface TaskResult {
 }
 
 const runningTasks = new Set<TaskName>();
+const runContext = new AsyncLocalStorage<{ runId: number; task: TaskName }>();
 
 export function isTaskRunning(task: TaskName): boolean {
   return runningTasks.has(task);
@@ -24,7 +26,10 @@ export async function recordIncident(input: {
   message: string;
   symbol?: string | null;
   level?: IncidentLevel;
+  runId?: number | null;
 }): Promise<void> {
+  const store = runContext.getStore();
+
   try {
     await prisma.syncIncident.create({
       data: {
@@ -32,6 +37,7 @@ export async function recordIncident(input: {
         level: input.level ?? "error",
         symbol: input.symbol ?? null,
         message: input.message.slice(0, 4000),
+        runId: input.runId ?? store?.runId ?? null,
       },
     });
   } catch (err) {
@@ -60,7 +66,7 @@ export async function runTask(
     });
     runId = run.id;
 
-    const result = (await fn()) ?? {};
+    const result = (await runContext.run({ runId: run.id, task }, fn)) ?? {};
     const errors = result.errors ?? 0;
     const processed = result.processed ?? 0;
     const finishedAt = new Date();
@@ -94,7 +100,7 @@ export async function runTask(
         .catch(() => undefined);
     }
 
-    await recordIncident({ task, message });
+    await recordIncident({ task, message, runId });
     logger.error(`Error en la tarea ${task}: ${message}`);
   } finally {
     runningTasks.delete(task);

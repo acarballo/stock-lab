@@ -208,7 +208,8 @@ export const SyncIncidentScalarFieldEnum = {
   level: 'level',
   symbol: 'symbol',
   message: 'message',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  runId: 'runId'
 } as const
 
 export type SyncIncidentScalarFieldEnum = (typeof SyncIncidentScalarFieldEnum)[keyof typeof SyncIncidentScalarFieldEnum]

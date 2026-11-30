@@ -1,6 +1,7 @@
 import YahooFinance from "yahoo-finance2";
 import { prisma } from "../db/prismaClient";
 import { logger } from "../utils/logger";
+import { describeFetchError } from "../utils/fetchError";
 import { classifyDividendFrequency } from "../services/dividendFrequency";
 
 const yahooFinance = new YahooFinance();
@@ -76,9 +77,9 @@ export async function fetchProfile(
       currency: price?.currency ?? null,
     };
   } catch (err) {
-    const message = (err as Error).message;
+    const message = describeFetchError(err, `Yahoo profile ${symbol}`);
     onError?.(message);
-    logger.error(`Error fetching profile ${symbol}: ${message}`);
+    logger.error(message);
     return null;
   }
 }

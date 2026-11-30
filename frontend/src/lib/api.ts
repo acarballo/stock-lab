@@ -261,6 +261,12 @@ export interface AdminIncident {
   symbol: string | null;
   message: string;
   createdAt: string;
+  runId: number | null;
+}
+
+export interface AdminRunDetail {
+  run: AdminRun;
+  incidents: AdminIncident[];
 }
 
 export const apiClient = {
@@ -312,10 +318,13 @@ export const apiClient = {
     api.get<AdminFreshness>("/admin/freshness", { params }).then((r) => r.data),
   getAdminRuns: (params?: { task?: string; limit?: number }) =>
     api.get<AdminRun[]>("/admin/runs", { params }).then((r) => r.data),
+  getAdminRunDetail: (id: number) =>
+    api.get<AdminRunDetail>(`/admin/runs/${id}`).then((r) => r.data),
   getAdminIncidents: (params?: {
     task?: string;
     symbol?: string;
     level?: string;
+    runId?: number;
     limit?: number;
   }) => api.get<AdminIncident[]>("/admin/incidents", { params }).then((r) => r.data),
 };

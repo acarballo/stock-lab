@@ -303,7 +303,8 @@ La ruta `/admin` del frontend muestra:
 - Frescura por símbolo: última cotización, último dividendo, perfil actualizado
   y estado `ok`/`stale`/`sin datos`.
 - Historial reciente de ejecuciones e incidencias con el error original de
-  Yahoo Finance o Frankfurter.
+  Yahoo Finance o Frankfurter. Cada ejecución se puede desplegar para ver las
+  incidencias asociadas y la llamada exacta que falló (HTTP, código y URL).
 
 Endpoints:
 

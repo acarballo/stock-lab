@@ -1,6 +1,7 @@
 import axios from "axios";
 import { z } from "zod";
 import { logger } from "../utils/logger";
+import { describeFetchError } from "../utils/fetchError";
 import { resolveDailyTimestamp } from "../services/quoteStorage";
 
 const QuoteSchema = z.object({
@@ -75,9 +76,9 @@ export async function fetchQuote(
 
     return QuoteSchema.parse(quote);
   } catch (err) {
-    const message = (err as Error).message;
+    const message = describeFetchError(err, `Yahoo chart ${symbol}`);
     onError?.(message);
-    logger.error(`Error fetching ${symbol}: ${message}`);
+    logger.error(message);
     return null;
   }
 }
@@ -129,9 +130,9 @@ export async function fetchDailyHistory(
     logger.info(`${symbol} → ${bars.length} barras diarias (${range})`);
     return bars;
   } catch (err) {
-    const message = (err as Error).message;
+    const message = describeFetchError(err, `Yahoo history ${symbol}`);
     onError?.(message);
-    logger.error(`Error fetching history ${symbol}: ${message}`);
+    logger.error(message);
     return [];
   }
 }

@@ -28,10 +28,12 @@ export type AggregateSyncIncident = {
 
 export type SyncIncidentAvgAggregateOutputType = {
   id: number | null
+  runId: number | null
 }
 
 export type SyncIncidentSumAggregateOutputType = {
   id: number | null
+  runId: number | null
 }
 
 export type SyncIncidentMinAggregateOutputType = {
@@ -41,6 +43,7 @@ export type SyncIncidentMinAggregateOutputType = {
   symbol: string | null
   message: string | null
   createdAt: Date | null
+  runId: number | null
 }
 
 export type SyncIncidentMaxAggregateOutputType = {
@@ -50,6 +53,7 @@ export type SyncIncidentMaxAggregateOutputType = {
   symbol: string | null
   message: string | null
   createdAt: Date | null
+  runId: number | null
 }
 
 export type SyncIncidentCountAggregateOutputType = {
@@ -59,16 +63,19 @@ export type SyncIncidentCountAggregateOutputType = {
   symbol: number
   message: number
   createdAt: number
+  runId: number
   _all: number
 }
 
 
 export type SyncIncidentAvgAggregateInputType = {
   id?: true
+  runId?: true
 }
 
 export type SyncIncidentSumAggregateInputType = {
   id?: true
+  runId?: true
 }
 
 export type SyncIncidentMinAggregateInputType = {
@@ -78,6 +85,7 @@ export type SyncIncidentMinAggregateInputType = {
   symbol?: true
   message?: true
   createdAt?: true
+  runId?: true
 }
 
 export type SyncIncidentMaxAggregateInputType = {
@@ -87,6 +95,7 @@ export type SyncIncidentMaxAggregateInputType = {
   symbol?: true
   message?: true
   createdAt?: true
+  runId?: true
 }
 
 export type SyncIncidentCountAggregateInputType = {
@@ -96,6 +105,7 @@ export type SyncIncidentCountAggregateInputType = {
   symbol?: true
   message?: true
   createdAt?: true
+  runId?: true
   _all?: true
 }
 
@@ -192,6 +202,7 @@ export type SyncIncidentGroupByOutputType = {
   symbol: string | null
   message: string
   createdAt: Date
+  runId: number | null
   _count: SyncIncidentCountAggregateOutputType | null
   _avg: SyncIncidentAvgAggregateOutputType | null
   _sum: SyncIncidentSumAggregateOutputType | null
@@ -224,6 +235,8 @@ export type SyncIncidentWhereInput = {
   symbol?: Prisma.StringNullableFilter<"SyncIncident"> | string | null
   message?: Prisma.StringFilter<"SyncIncident"> | string
   createdAt?: Prisma.DateTimeFilter<"SyncIncident"> | Date | string
+  runId?: Prisma.IntNullableFilter<"SyncIncident"> | number | null
+  run?: Prisma.XOR<Prisma.SyncRunNullableScalarRelationFilter, Prisma.SyncRunWhereInput> | null
 }
 
 export type SyncIncidentOrderByWithRelationInput = {
@@ -233,6 +246,8 @@ export type SyncIncidentOrderByWithRelationInput = {
   symbol?: Prisma.SortOrderInput | Prisma.SortOrder
   message?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  runId?: Prisma.SortOrderInput | Prisma.SortOrder
+  run?: Prisma.SyncRunOrderByWithRelationInput
   _relevance?: Prisma.SyncIncidentOrderByRelevanceInput
 }
 
@@ -246,6 +261,8 @@ export type SyncIncidentWhereUniqueInput = Prisma.AtLeast<{
   symbol?: Prisma.StringNullableFilter<"SyncIncident"> | string | null
   message?: Prisma.StringFilter<"SyncIncident"> | string
   createdAt?: Prisma.DateTimeFilter<"SyncIncident"> | Date | string
+  runId?: Prisma.IntNullableFilter<"SyncIncident"> | number | null
+  run?: Prisma.XOR<Prisma.SyncRunNullableScalarRelationFilter, Prisma.SyncRunWhereInput> | null
 }, "id">
 
 export type SyncIncidentOrderByWithAggregationInput = {
@@ -255,6 +272,7 @@ export type SyncIncidentOrderByWithAggregationInput = {
   symbol?: Prisma.SortOrderInput | Prisma.SortOrder
   message?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  runId?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.SyncIncidentCountOrderByAggregateInput
   _avg?: Prisma.SyncIncidentAvgOrderByAggregateInput
   _max?: Prisma.SyncIncidentMaxOrderByAggregateInput
@@ -272,6 +290,7 @@ export type SyncIncidentScalarWhereWithAggregatesInput = {
   symbol?: Prisma.StringNullableWithAggregatesFilter<"SyncIncident"> | string | null
   message?: Prisma.StringWithAggregatesFilter<"SyncIncident"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"SyncIncident"> | Date | string
+  runId?: Prisma.IntNullableWithAggregatesFilter<"SyncIncident"> | number | null
 }
 
 export type SyncIncidentCreateInput = {
@@ -280,6 +299,7 @@ export type SyncIncidentCreateInput = {
   symbol?: string | null
   message: string
   createdAt?: Date | string
+  run?: Prisma.SyncRunCreateNestedOneWithoutIncidentsInput
 }
 
 export type SyncIncidentUncheckedCreateInput = {
@@ -289,6 +309,7 @@ export type SyncIncidentUncheckedCreateInput = {
   symbol?: string | null
   message: string
   createdAt?: Date | string
+  runId?: number | null
 }
 
 export type SyncIncidentUpdateInput = {
@@ -297,6 +318,7 @@ export type SyncIncidentUpdateInput = {
   symbol?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   message?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  run?: Prisma.SyncRunUpdateOneWithoutIncidentsNestedInput
 }
 
 export type SyncIncidentUncheckedUpdateInput = {
@@ -306,6 +328,7 @@ export type SyncIncidentUncheckedUpdateInput = {
   symbol?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   message?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  runId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
 
 export type SyncIncidentCreateManyInput = {
@@ -315,6 +338,7 @@ export type SyncIncidentCreateManyInput = {
   symbol?: string | null
   message: string
   createdAt?: Date | string
+  runId?: number | null
 }
 
 export type SyncIncidentUpdateManyMutationInput = {
@@ -332,6 +356,17 @@ export type SyncIncidentUncheckedUpdateManyInput = {
   symbol?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   message?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  runId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+}
+
+export type SyncIncidentListRelationFilter = {
+  every?: Prisma.SyncIncidentWhereInput
+  some?: Prisma.SyncIncidentWhereInput
+  none?: Prisma.SyncIncidentWhereInput
+}
+
+export type SyncIncidentOrderByRelationAggregateInput = {
+  _count?: Prisma.SortOrder
 }
 
 export type SyncIncidentOrderByRelevanceInput = {
@@ -347,10 +382,12 @@ export type SyncIncidentCountOrderByAggregateInput = {
   symbol?: Prisma.SortOrder
   message?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  runId?: Prisma.SortOrder
 }
 
 export type SyncIncidentAvgOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  runId?: Prisma.SortOrder
 }
 
 export type SyncIncidentMaxOrderByAggregateInput = {
@@ -360,6 +397,7 @@ export type SyncIncidentMaxOrderByAggregateInput = {
   symbol?: Prisma.SortOrder
   message?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  runId?: Prisma.SortOrder
 }
 
 export type SyncIncidentMinOrderByAggregateInput = {
@@ -369,10 +407,145 @@ export type SyncIncidentMinOrderByAggregateInput = {
   symbol?: Prisma.SortOrder
   message?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  runId?: Prisma.SortOrder
 }
 
 export type SyncIncidentSumOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  runId?: Prisma.SortOrder
+}
+
+export type SyncIncidentCreateNestedManyWithoutRunInput = {
+  create?: Prisma.XOR<Prisma.SyncIncidentCreateWithoutRunInput, Prisma.SyncIncidentUncheckedCreateWithoutRunInput> | Prisma.SyncIncidentCreateWithoutRunInput[] | Prisma.SyncIncidentUncheckedCreateWithoutRunInput[]
+  connectOrCreate?: Prisma.SyncIncidentCreateOrConnectWithoutRunInput | Prisma.SyncIncidentCreateOrConnectWithoutRunInput[]
+  createMany?: Prisma.SyncIncidentCreateManyRunInputEnvelope
+  connect?: Prisma.SyncIncidentWhereUniqueInput | Prisma.SyncIncidentWhereUniqueInput[]
+}
+
+export type SyncIncidentUncheckedCreateNestedManyWithoutRunInput = {
+  create?: Prisma.XOR<Prisma.SyncIncidentCreateWithoutRunInput, Prisma.SyncIncidentUncheckedCreateWithoutRunInput> | Prisma.SyncIncidentCreateWithoutRunInput[] | Prisma.SyncIncidentUncheckedCreateWithoutRunInput[]
+  connectOrCreate?: Prisma.SyncIncidentCreateOrConnectWithoutRunInput | Prisma.SyncIncidentCreateOrConnectWithoutRunInput[]
+  createMany?: Prisma.SyncIncidentCreateManyRunInputEnvelope
+  connect?: Prisma.SyncIncidentWhereUniqueInput | Prisma.SyncIncidentWhereUniqueInput[]
+}
+
+export type SyncIncidentUpdateManyWithoutRunNestedInput = {
+  create?: Prisma.XOR<Prisma.SyncIncidentCreateWithoutRunInput, Prisma.SyncIncidentUncheckedCreateWithoutRunInput> | Prisma.SyncIncidentCreateWithoutRunInput[] | Prisma.SyncIncidentUncheckedCreateWithoutRunInput[]
+  connectOrCreate?: Prisma.SyncIncidentCreateOrConnectWithoutRunInput | Prisma.SyncIncidentCreateOrConnectWithoutRunInput[]
+  upsert?: Prisma.SyncIncidentUpsertWithWhereUniqueWithoutRunInput | Prisma.SyncIncidentUpsertWithWhereUniqueWithoutRunInput[]
+  createMany?: Prisma.SyncIncidentCreateManyRunInputEnvelope
+  set?: Prisma.SyncIncidentWhereUniqueInput | Prisma.SyncIncidentWhereUniqueInput[]
+  disconnect?: Prisma.SyncIncidentWhereUniqueInput | Prisma.SyncIncidentWhereUniqueInput[]
+  delete?: Prisma.SyncIncidentWhereUniqueInput | Prisma.SyncIncidentWhereUniqueInput[]
+  connect?: Prisma.SyncIncidentWhereUniqueInput | Prisma.SyncIncidentWhereUniqueInput[]
+  update?: Prisma.SyncIncidentUpdateWithWhereUniqueWithoutRunInput | Prisma.SyncIncidentUpdateWithWhereUniqueWithoutRunInput[]
+  updateMany?: Prisma.SyncIncidentUpdateManyWithWhereWithoutRunInput | Prisma.SyncIncidentUpdateManyWithWhereWithoutRunInput[]
+  deleteMany?: Prisma.SyncIncidentScalarWhereInput | Prisma.SyncIncidentScalarWhereInput[]
+}
+
+export type SyncIncidentUncheckedUpdateManyWithoutRunNestedInput = {
+  create?: Prisma.XOR<Prisma.SyncIncidentCreateWithoutRunInput, Prisma.SyncIncidentUncheckedCreateWithoutRunInput> | Prisma.SyncIncidentCreateWithoutRunInput[] | Prisma.SyncIncidentUncheckedCreateWithoutRunInput[]
+  connectOrCreate?: Prisma.SyncIncidentCreateOrConnectWithoutRunInput | Prisma.SyncIncidentCreateOrConnectWithoutRunInput[]
+  upsert?: Prisma.SyncIncidentUpsertWithWhereUniqueWithoutRunInput | Prisma.SyncIncidentUpsertWithWhereUniqueWithoutRunInput[]
+  createMany?: Prisma.SyncIncidentCreateManyRunInputEnvelope
+  set?: Prisma.SyncIncidentWhereUniqueInput | Prisma.SyncIncidentWhereUniqueInput[]
+  disconnect?: Prisma.SyncIncidentWhereUniqueInput | Prisma.SyncIncidentWhereUniqueInput[]
+  delete?: Prisma.SyncIncidentWhereUniqueInput | Prisma.SyncIncidentWhereUniqueInput[]
+  connect?: Prisma.SyncIncidentWhereUniqueInput | Prisma.SyncIncidentWhereUniqueInput[]
+  update?: Prisma.SyncIncidentUpdateWithWhereUniqueWithoutRunInput | Prisma.SyncIncidentUpdateWithWhereUniqueWithoutRunInput[]
+  updateMany?: Prisma.SyncIncidentUpdateManyWithWhereWithoutRunInput | Prisma.SyncIncidentUpdateManyWithWhereWithoutRunInput[]
+  deleteMany?: Prisma.SyncIncidentScalarWhereInput | Prisma.SyncIncidentScalarWhereInput[]
+}
+
+export type SyncIncidentCreateWithoutRunInput = {
+  task: string
+  level?: string
+  symbol?: string | null
+  message: string
+  createdAt?: Date | string
+}
+
+export type SyncIncidentUncheckedCreateWithoutRunInput = {
+  id?: number
+  task: string
+  level?: string
+  symbol?: string | null
+  message: string
+  createdAt?: Date | string
+}
+
+export type SyncIncidentCreateOrConnectWithoutRunInput = {
+  where: Prisma.SyncIncidentWhereUniqueInput
+  create: Prisma.XOR<Prisma.SyncIncidentCreateWithoutRunInput, Prisma.SyncIncidentUncheckedCreateWithoutRunInput>
+}
+
+export type SyncIncidentCreateManyRunInputEnvelope = {
+  data: Prisma.SyncIncidentCreateManyRunInput | Prisma.SyncIncidentCreateManyRunInput[]
+  skipDuplicates?: boolean
+}
+
+export type SyncIncidentUpsertWithWhereUniqueWithoutRunInput = {
+  where: Prisma.SyncIncidentWhereUniqueInput
+  update: Prisma.XOR<Prisma.SyncIncidentUpdateWithoutRunInput, Prisma.SyncIncidentUncheckedUpdateWithoutRunInput>
+  create: Prisma.XOR<Prisma.SyncIncidentCreateWithoutRunInput, Prisma.SyncIncidentUncheckedCreateWithoutRunInput>
+}
+
+export type SyncIncidentUpdateWithWhereUniqueWithoutRunInput = {
+  where: Prisma.SyncIncidentWhereUniqueInput
+  data: Prisma.XOR<Prisma.SyncIncidentUpdateWithoutRunInput, Prisma.SyncIncidentUncheckedUpdateWithoutRunInput>
+}
+
+export type SyncIncidentUpdateManyWithWhereWithoutRunInput = {
+  where: Prisma.SyncIncidentScalarWhereInput
+  data: Prisma.XOR<Prisma.SyncIncidentUpdateManyMutationInput, Prisma.SyncIncidentUncheckedUpdateManyWithoutRunInput>
+}
+
+export type SyncIncidentScalarWhereInput = {
+  AND?: Prisma.SyncIncidentScalarWhereInput | Prisma.SyncIncidentScalarWhereInput[]
+  OR?: Prisma.SyncIncidentScalarWhereInput[]
+  NOT?: Prisma.SyncIncidentScalarWhereInput | Prisma.SyncIncidentScalarWhereInput[]
+  id?: Prisma.IntFilter<"SyncIncident"> | number
+  task?: Prisma.StringFilter<"SyncIncident"> | string
+  level?: Prisma.StringFilter<"SyncIncident"> | string
+  symbol?: Prisma.StringNullableFilter<"SyncIncident"> | string | null
+  message?: Prisma.StringFilter<"SyncIncident"> | string
+  createdAt?: Prisma.DateTimeFilter<"SyncIncident"> | Date | string
+  runId?: Prisma.IntNullableFilter<"SyncIncident"> | number | null
+}
+
+export type SyncIncidentCreateManyRunInput = {
+  id?: number
+  task: string
+  level?: string
+  symbol?: string | null
+  message: string
+  createdAt?: Date | string
+}
+
+export type SyncIncidentUpdateWithoutRunInput = {
+  task?: Prisma.StringFieldUpdateOperationsInput | string
+  level?: Prisma.StringFieldUpdateOperationsInput | string
+  symbol?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type SyncIncidentUncheckedUpdateWithoutRunInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  task?: Prisma.StringFieldUpdateOperationsInput | string
+  level?: Prisma.StringFieldUpdateOperationsInput | string
+  symbol?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type SyncIncidentUncheckedUpdateManyWithoutRunInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  task?: Prisma.StringFieldUpdateOperationsInput | string
+  level?: Prisma.StringFieldUpdateOperationsInput | string
+  symbol?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 
@@ -384,6 +557,8 @@ export type SyncIncidentSelect<ExtArgs extends runtime.Types.Extensions.Internal
   symbol?: boolean
   message?: boolean
   createdAt?: boolean
+  runId?: boolean
+  run?: boolean | Prisma.SyncIncident$runArgs<ExtArgs>
 }, ExtArgs["result"]["syncIncident"]>
 
 
@@ -395,13 +570,19 @@ export type SyncIncidentSelectScalar = {
   symbol?: boolean
   message?: boolean
   createdAt?: boolean
+  runId?: boolean
 }
 
-export type SyncIncidentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "task" | "level" | "symbol" | "message" | "createdAt", ExtArgs["result"]["syncIncident"]>
+export type SyncIncidentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "task" | "level" | "symbol" | "message" | "createdAt" | "runId", ExtArgs["result"]["syncIncident"]>
+export type SyncIncidentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  run?: boolean | Prisma.SyncIncident$runArgs<ExtArgs>
+}
 
 export type $SyncIncidentPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "SyncIncident"
-  objects: {}
+  objects: {
+    run: Prisma.$SyncRunPayload<ExtArgs> | null
+  }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: number
     task: string
@@ -409,6 +590,7 @@ export type $SyncIncidentPayload<ExtArgs extends runtime.Types.Extensions.Intern
     symbol: string | null
     message: string
     createdAt: Date
+    runId: number | null
   }, ExtArgs["result"]["syncIncident"]>
   composites: {}
 }
@@ -749,6 +931,7 @@ readonly fields: SyncIncidentFieldRefs;
  */
 export interface Prisma__SyncIncidentClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  run<T extends Prisma.SyncIncident$runArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SyncIncident$runArgs<ExtArgs>>): Prisma.Prisma__SyncRunClient<runtime.Types.Result.GetResult<Prisma.$SyncRunPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -784,6 +967,7 @@ export interface SyncIncidentFieldRefs {
   readonly symbol: Prisma.FieldRef<"SyncIncident", 'String'>
   readonly message: Prisma.FieldRef<"SyncIncident", 'String'>
   readonly createdAt: Prisma.FieldRef<"SyncIncident", 'DateTime'>
+  readonly runId: Prisma.FieldRef<"SyncIncident", 'Int'>
 }
     
 
@@ -800,6 +984,10 @@ export type SyncIncidentFindUniqueArgs<ExtArgs extends runtime.Types.Extensions.
    * Omit specific fields from the SyncIncident
    */
   omit?: Prisma.SyncIncidentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SyncIncidentInclude<ExtArgs> | null
   /**
    * Filter, which SyncIncident to fetch.
    */
@@ -819,6 +1007,10 @@ export type SyncIncidentFindUniqueOrThrowArgs<ExtArgs extends runtime.Types.Exte
    */
   omit?: Prisma.SyncIncidentOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SyncIncidentInclude<ExtArgs> | null
+  /**
    * Filter, which SyncIncident to fetch.
    */
   where: Prisma.SyncIncidentWhereUniqueInput
@@ -836,6 +1028,10 @@ export type SyncIncidentFindFirstArgs<ExtArgs extends runtime.Types.Extensions.I
    * Omit specific fields from the SyncIncident
    */
   omit?: Prisma.SyncIncidentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SyncIncidentInclude<ExtArgs> | null
   /**
    * Filter, which SyncIncident to fetch.
    */
@@ -885,6 +1081,10 @@ export type SyncIncidentFindFirstOrThrowArgs<ExtArgs extends runtime.Types.Exten
    */
   omit?: Prisma.SyncIncidentOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SyncIncidentInclude<ExtArgs> | null
+  /**
    * Filter, which SyncIncident to fetch.
    */
   where?: Prisma.SyncIncidentWhereInput
@@ -932,6 +1132,10 @@ export type SyncIncidentFindManyArgs<ExtArgs extends runtime.Types.Extensions.In
    * Omit specific fields from the SyncIncident
    */
   omit?: Prisma.SyncIncidentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SyncIncidentInclude<ExtArgs> | null
   /**
    * Filter, which SyncIncidents to fetch.
    */
@@ -981,6 +1185,10 @@ export type SyncIncidentCreateArgs<ExtArgs extends runtime.Types.Extensions.Inte
    */
   omit?: Prisma.SyncIncidentOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SyncIncidentInclude<ExtArgs> | null
+  /**
    * The data needed to create a SyncIncident.
    */
   data: Prisma.XOR<Prisma.SyncIncidentCreateInput, Prisma.SyncIncidentUncheckedCreateInput>
@@ -1009,6 +1217,10 @@ export type SyncIncidentUpdateArgs<ExtArgs extends runtime.Types.Extensions.Inte
    * Omit specific fields from the SyncIncident
    */
   omit?: Prisma.SyncIncidentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SyncIncidentInclude<ExtArgs> | null
   /**
    * The data needed to update a SyncIncident.
    */
@@ -1050,6 +1262,10 @@ export type SyncIncidentUpsertArgs<ExtArgs extends runtime.Types.Extensions.Inte
    */
   omit?: Prisma.SyncIncidentOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SyncIncidentInclude<ExtArgs> | null
+  /**
    * The filter to search for the SyncIncident to update in case it exists.
    */
   where: Prisma.SyncIncidentWhereUniqueInput
@@ -1076,6 +1292,10 @@ export type SyncIncidentDeleteArgs<ExtArgs extends runtime.Types.Extensions.Inte
    */
   omit?: Prisma.SyncIncidentOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SyncIncidentInclude<ExtArgs> | null
+  /**
    * Filter which SyncIncident to delete.
    */
   where: Prisma.SyncIncidentWhereUniqueInput
@@ -1096,6 +1316,25 @@ export type SyncIncidentDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.
 }
 
 /**
+ * SyncIncident.run
+ */
+export type SyncIncident$runArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SyncRun
+   */
+  select?: Prisma.SyncRunSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SyncRun
+   */
+  omit?: Prisma.SyncRunOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SyncRunInclude<ExtArgs> | null
+  where?: Prisma.SyncRunWhereInput
+}
+
+/**
  * SyncIncident without action
  */
 export type SyncIncidentDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1107,4 +1346,8 @@ export type SyncIncidentDefaultArgs<ExtArgs extends runtime.Types.Extensions.Int
    * Omit specific fields from the SyncIncident
    */
   omit?: Prisma.SyncIncidentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SyncIncidentInclude<ExtArgs> | null
 }

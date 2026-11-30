@@ -1,5 +1,6 @@
 import axios from "axios";
 import { logger } from "../utils/logger";
+import { describeFetchError } from "../utils/fetchError";
 
 const BASE_URL = "https://api.frankfurter.dev/v1";
 
@@ -32,9 +33,9 @@ export async function fetchDailyRate(
       rate,
     };
   } catch (err) {
-    const message = (err as Error).message;
+    const message = describeFetchError(err, `Frankfurter latest ${base}/${quote}`);
     onError?.(message);
-    logger.error(`Error fetching forex ${base}/${quote}: ${message}`);
+    logger.error(message);
     return null;
   }
 }
@@ -63,9 +64,9 @@ export async function fetchHistoricalRates(
     logger.info(`${base}/${quote} → ${records.length} registros históricos obtenidos`);
     return records;
   } catch (err) {
-    const message = (err as Error).message;
+    const message = describeFetchError(err, `Frankfurter history ${base}/${quote}`);
     onError?.(message);
-    logger.error(`Error fetching historical forex: ${message}`);
+    logger.error(message);
     return [];
   }
 }

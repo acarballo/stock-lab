@@ -1,8 +1,15 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { StatCard } from "../components/StatCard";
 import { apiClient } from "../lib/api";
-import type { AdminFreshness, AdminIncident, AdminOverview, AdminRun, AdminTask } from "../lib/api";
+import type {
+  AdminFreshness,
+  AdminIncident,
+  AdminOverview,
+  AdminRun,
+  AdminRunDetail,
+  AdminTask,
+} from "../lib/api";
 import { formatPrice } from "../lib/currency";
 import { formatDateTime, formatDuration, formatRelativeTime, formatUptime } from "../lib/format";
 
@@ -263,6 +270,11 @@ function IncidentList({
                 {incident.symbol && (
                   <span className="font-bold text-indigo-400">{incident.symbol}</span>
                 )}
+                {incident.runId != null && (
+                  <span className="rounded bg-gray-700 px-1.5 py-0.5 text-gray-400">
+                    Ejecución #{incident.runId}
+                  </span>
+                )}
                 <span className="ml-auto text-gray-500" title={formatDateTime(incident.createdAt)}>
                   {formatRelativeTime(incident.createdAt)}
                 </span>
@@ -276,7 +288,89 @@ function IncidentList({
   );
 }
 
+function RunDetail({ runId }: { runId: number }) {
+  const [detail, setDetail] = useState<AdminRunDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    apiClient
+      .getAdminRunDetail(runId)
+      .then((data) => {
+        if (!cancelled) setDetail(data);
+      })
+      .catch(() => {
+        if (!cancelled) setError("No se pudo cargar el detalle de la ejecución");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [runId]);
+
+  if (loading) {
+    return <p className="px-3 py-2 text-xs text-gray-400">Cargando detalle...</p>;
+  }
+
+  if (error) {
+    return <p className="px-3 py-2 text-xs text-red-400">{error}</p>;
+  }
+
+  if (!detail) return null;
+
+  return (
+    <div className="space-y-2 border-l-2 border-indigo-700/60 px-3 py-2">
+      {detail.run.message && (
+        <div>
+          <p className="text-xs uppercase tracking-wide text-gray-500">Mensaje</p>
+          <pre className="mt-1 whitespace-pre-wrap break-words rounded bg-gray-900/70 p-2 text-xs text-red-300">
+            {detail.run.message}
+          </pre>
+        </div>
+      )}
+
+      {detail.incidents.length === 0 ? (
+        <p className="text-xs text-gray-400">Sin incidencias asociadas a esta ejecución.</p>
+      ) : (
+        <div className="space-y-2">
+          <p className="text-xs uppercase tracking-wide text-gray-500">
+            Incidencias ({detail.incidents.length})
+          </p>
+          {detail.incidents.map((incident) => (
+            <div
+              key={incident.id}
+              className="rounded border border-gray-700/60 bg-gray-900/50 px-2 py-1.5"
+            >
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <StatusBadge status={incident.level} />
+                {incident.symbol && (
+                  <span className="font-bold text-indigo-400">{incident.symbol}</span>
+                )}
+                <span className="ml-auto text-gray-500" title={formatDateTime(incident.createdAt)}>
+                  {formatRelativeTime(incident.createdAt)}
+                </span>
+              </div>
+              <p className="mt-1 break-words text-xs text-gray-300">{incident.message}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function RunsTable({ runs, taskLabels }: { runs: AdminRun[]; taskLabels: Record<string, string> }) {
+  const [expandedRunId, setExpandedRunId] = useState<number | null>(null);
+
+  function toggleRun(id: number) {
+    setExpandedRunId((current) => (current === id ? null : id));
+  }
+
   return (
     <section className="bg-gray-800 rounded-xl p-4 space-y-3">
       <h2 className="text-white font-semibold">Últimas ejecuciones</h2>
@@ -288,6 +382,7 @@ function RunsTable({ runs, taskLabels }: { runs: AdminRun[]; taskLabels: Record<
           <table className="w-full text-xs">
             <thead>
               <tr className="uppercase tracking-wide text-gray-500">
+                <th className="px-2 py-2 text-left"></th>
                 <th className="px-2 py-2 text-left">Tarea</th>
                 <th className="px-2 py-2 text-left">Estado</th>
                 <th className="px-2 py-2 text-left">Inicio</th>
@@ -299,29 +394,45 @@ function RunsTable({ runs, taskLabels }: { runs: AdminRun[]; taskLabels: Record<
             </thead>
             <tbody>
               {runs.map((run) => (
-                <tr key={run.id} className="border-t border-gray-700/60">
-                  <td className="px-2 py-2 text-gray-300">{taskLabels[run.task] ?? run.task}</td>
-                  <td className="px-2 py-2">
-                    <StatusBadge status={run.status} />
-                  </td>
-                  <td className="px-2 py-2 text-gray-300" title={formatDateTime(run.startedAt)}>
-                    {formatRelativeTime(run.startedAt)}
-                  </td>
-                  <td className="px-2 py-2 text-right text-gray-300">
-                    {formatDuration(run.durationMs)}
-                  </td>
-                  <td className="px-2 py-2 text-right text-gray-300">{run.processed}</td>
-                  <td
-                    className={`px-2 py-2 text-right ${
-                      run.errors > 0 ? "text-red-400" : "text-gray-300"
-                    }`}
+                <Fragment key={run.id}>
+                  <tr
+                    onClick={() => toggleRun(run.id)}
+                    className="cursor-pointer border-t border-gray-700/60 hover:bg-gray-700/40"
                   >
-                    {run.errors}
-                  </td>
-                  <td className="px-2 py-2 text-gray-400">
-                    {TRIGGER_LABELS[run.trigger] ?? run.trigger}
-                  </td>
-                </tr>
+                    <td className="px-2 py-2 text-gray-500">
+                      {expandedRunId === run.id ? "▼" : "▶"}
+                    </td>
+                    <td className="px-2 py-2 text-gray-300">{taskLabels[run.task] ?? run.task}</td>
+                    <td className="px-2 py-2">
+                      <StatusBadge status={run.status} />
+                    </td>
+                    <td className="px-2 py-2 text-gray-300" title={formatDateTime(run.startedAt)}>
+                      {formatRelativeTime(run.startedAt)}
+                    </td>
+                    <td className="px-2 py-2 text-right text-gray-300">
+                      {formatDuration(run.durationMs)}
+                    </td>
+                    <td className="px-2 py-2 text-right text-gray-300">{run.processed}</td>
+                    <td
+                      className={`px-2 py-2 text-right ${
+                        run.errors > 0 ? "text-red-400" : "text-gray-300"
+                      }`}
+                    >
+                      {run.errors}
+                    </td>
+                    <td className="px-2 py-2 text-gray-400">
+                      {TRIGGER_LABELS[run.trigger] ?? run.trigger}
+                    </td>
+                  </tr>
+
+                  {expandedRunId === run.id && (
+                    <tr className="border-t border-gray-700/40 bg-gray-800/40">
+                      <td colSpan={8} className="p-0">
+                        <RunDetail key={run.id} runId={run.id} />
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
               ))}
             </tbody>
           </table>

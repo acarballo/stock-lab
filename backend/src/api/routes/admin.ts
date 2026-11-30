@@ -17,6 +17,12 @@ function readBool(value: unknown): boolean {
   return value === true || value === "1" || value === "true";
 }
 
+function readOptionalInt(value: unknown): number | undefined {
+  const parsed =
+    typeof value === "number" ? value : typeof value === "string" ? parseInt(value, 10) : NaN;
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+}
+
 function mapRun(run: SyncRun) {
   return {
     id: run.id,
@@ -40,6 +46,7 @@ function mapIncident(incident: SyncIncident) {
     symbol: incident.symbol,
     message: incident.message,
     createdAt: incident.createdAt,
+    runId: incident.runId,
   };
 }
 
@@ -322,6 +329,41 @@ export async function adminRoutes(app: FastifyInstance) {
     },
   );
 
+  // GET /admin/runs/:id
+  app.get(
+    "/runs/:id",
+    {
+      schema: {
+        summary: "Detalle de una ejecución y sus incidencias",
+        tags: ["Admin"],
+        params: {
+          type: "object",
+          properties: { id: { type: "number" } },
+          required: ["id"],
+        },
+      },
+    },
+    async (req, reply) => {
+      const { id } = req.params as { id: number };
+      const runId = Number(id);
+
+      const [run, incidents] = await Promise.all([
+        prisma.syncRun.findUnique({ where: { id: runId } }),
+        prisma.syncIncident.findMany({
+          where: { runId },
+          orderBy: { createdAt: "asc" },
+          take: 200,
+        }),
+      ]);
+
+      if (!run) {
+        return reply.status(404).send({ error: `Ejecución ${runId} no encontrada` });
+      }
+
+      return { run: mapRun(run), incidents: incidents.map(mapIncident) };
+    },
+  );
+
   // GET /admin/incidents
   app.get(
     "/incidents",
@@ -335,16 +377,18 @@ export async function adminRoutes(app: FastifyInstance) {
             task: { type: "string" },
             symbol: { type: "string" },
             level: { type: "string", enum: ["warn", "error"] },
+            runId: { type: "number" },
             limit: { type: "number", default: 50 },
           },
         },
       },
     },
     async (req) => {
-      const { task, symbol, level, limit } = req.query as {
+      const { task, symbol, level, runId, limit } = req.query as {
         task?: string;
         symbol?: string;
         level?: string;
+        runId?: unknown;
         limit?: unknown;
       };
 
@@ -352,6 +396,8 @@ export async function adminRoutes(app: FastifyInstance) {
       if (task) where.task = task;
       if (symbol) where.symbol = symbol.toUpperCase();
       if (level === "warn" || level === "error") where.level = level;
+      const runIdValue = readOptionalInt(runId);
+      if (runIdValue) where.runId = runIdValue;
 
       const incidents = await prisma.syncIncident.findMany({
         where,
