@@ -56,7 +56,9 @@ export const ModelName = {
   Dividend: 'Dividend',
   ExchangeRate: 'ExchangeRate',
   Position: 'Position',
-  DividendReceived: 'DividendReceived'
+  DividendReceived: 'DividendReceived',
+  SyncRun: 'SyncRun',
+  SyncIncident: 'SyncIncident'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -184,6 +186,34 @@ export const DividendReceivedScalarFieldEnum = {
 export type DividendReceivedScalarFieldEnum = (typeof DividendReceivedScalarFieldEnum)[keyof typeof DividendReceivedScalarFieldEnum]
 
 
+export const SyncRunScalarFieldEnum = {
+  id: 'id',
+  task: 'task',
+  trigger: 'trigger',
+  status: 'status',
+  startedAt: 'startedAt',
+  finishedAt: 'finishedAt',
+  durationMs: 'durationMs',
+  processed: 'processed',
+  errors: 'errors',
+  message: 'message'
+} as const
+
+export type SyncRunScalarFieldEnum = (typeof SyncRunScalarFieldEnum)[keyof typeof SyncRunScalarFieldEnum]
+
+
+export const SyncIncidentScalarFieldEnum = {
+  id: 'id',
+  task: 'task',
+  level: 'level',
+  symbol: 'symbol',
+  message: 'message',
+  createdAt: 'createdAt'
+} as const
+
+export type SyncIncidentScalarFieldEnum = (typeof SyncIncidentScalarFieldEnum)[keyof typeof SyncIncidentScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -255,4 +285,24 @@ export const DividendReceivedOrderByRelevanceFieldEnum = {
 } as const
 
 export type DividendReceivedOrderByRelevanceFieldEnum = (typeof DividendReceivedOrderByRelevanceFieldEnum)[keyof typeof DividendReceivedOrderByRelevanceFieldEnum]
+
+
+export const SyncRunOrderByRelevanceFieldEnum = {
+  task: 'task',
+  trigger: 'trigger',
+  status: 'status',
+  message: 'message'
+} as const
+
+export type SyncRunOrderByRelevanceFieldEnum = (typeof SyncRunOrderByRelevanceFieldEnum)[keyof typeof SyncRunOrderByRelevanceFieldEnum]
+
+
+export const SyncIncidentOrderByRelevanceFieldEnum = {
+  task: 'task',
+  level: 'level',
+  symbol: 'symbol',
+  message: 'message'
+} as const
+
+export type SyncIncidentOrderByRelevanceFieldEnum = (typeof SyncIncidentOrderByRelevanceFieldEnum)[keyof typeof SyncIncidentOrderByRelevanceFieldEnum]
 

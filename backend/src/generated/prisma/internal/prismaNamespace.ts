@@ -389,7 +389,9 @@ export const ModelName = {
   Dividend: 'Dividend',
   ExchangeRate: 'ExchangeRate',
   Position: 'Position',
-  DividendReceived: 'DividendReceived'
+  DividendReceived: 'DividendReceived',
+  SyncRun: 'SyncRun',
+  SyncIncident: 'SyncIncident'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -405,7 +407,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "symbol" | "stock" | "dividend" | "exchangeRate" | "position" | "dividendReceived"
+    modelProps: "symbol" | "stock" | "dividend" | "exchangeRate" | "position" | "dividendReceived" | "syncRun" | "syncIncident"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -805,6 +807,138 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    SyncRun: {
+      payload: Prisma.$SyncRunPayload<ExtArgs>
+      fields: Prisma.SyncRunFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SyncRunFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SyncRunPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SyncRunFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SyncRunPayload>
+        }
+        findFirst: {
+          args: Prisma.SyncRunFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SyncRunPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SyncRunFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SyncRunPayload>
+        }
+        findMany: {
+          args: Prisma.SyncRunFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SyncRunPayload>[]
+        }
+        create: {
+          args: Prisma.SyncRunCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SyncRunPayload>
+        }
+        createMany: {
+          args: Prisma.SyncRunCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.SyncRunDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SyncRunPayload>
+        }
+        update: {
+          args: Prisma.SyncRunUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SyncRunPayload>
+        }
+        deleteMany: {
+          args: Prisma.SyncRunDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SyncRunUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.SyncRunUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SyncRunPayload>
+        }
+        aggregate: {
+          args: Prisma.SyncRunAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSyncRun>
+        }
+        groupBy: {
+          args: Prisma.SyncRunGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SyncRunGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SyncRunCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SyncRunCountAggregateOutputType> | number
+        }
+      }
+    }
+    SyncIncident: {
+      payload: Prisma.$SyncIncidentPayload<ExtArgs>
+      fields: Prisma.SyncIncidentFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SyncIncidentFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SyncIncidentPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SyncIncidentFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SyncIncidentPayload>
+        }
+        findFirst: {
+          args: Prisma.SyncIncidentFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SyncIncidentPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SyncIncidentFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SyncIncidentPayload>
+        }
+        findMany: {
+          args: Prisma.SyncIncidentFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SyncIncidentPayload>[]
+        }
+        create: {
+          args: Prisma.SyncIncidentCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SyncIncidentPayload>
+        }
+        createMany: {
+          args: Prisma.SyncIncidentCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.SyncIncidentDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SyncIncidentPayload>
+        }
+        update: {
+          args: Prisma.SyncIncidentUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SyncIncidentPayload>
+        }
+        deleteMany: {
+          args: Prisma.SyncIncidentDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SyncIncidentUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.SyncIncidentUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SyncIncidentPayload>
+        }
+        aggregate: {
+          args: Prisma.SyncIncidentAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSyncIncident>
+        }
+        groupBy: {
+          args: Prisma.SyncIncidentGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SyncIncidentGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SyncIncidentCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SyncIncidentCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -953,6 +1087,34 @@ export const DividendReceivedScalarFieldEnum = {
 export type DividendReceivedScalarFieldEnum = (typeof DividendReceivedScalarFieldEnum)[keyof typeof DividendReceivedScalarFieldEnum]
 
 
+export const SyncRunScalarFieldEnum = {
+  id: 'id',
+  task: 'task',
+  trigger: 'trigger',
+  status: 'status',
+  startedAt: 'startedAt',
+  finishedAt: 'finishedAt',
+  durationMs: 'durationMs',
+  processed: 'processed',
+  errors: 'errors',
+  message: 'message'
+} as const
+
+export type SyncRunScalarFieldEnum = (typeof SyncRunScalarFieldEnum)[keyof typeof SyncRunScalarFieldEnum]
+
+
+export const SyncIncidentScalarFieldEnum = {
+  id: 'id',
+  task: 'task',
+  level: 'level',
+  symbol: 'symbol',
+  message: 'message',
+  createdAt: 'createdAt'
+} as const
+
+export type SyncIncidentScalarFieldEnum = (typeof SyncIncidentScalarFieldEnum)[keyof typeof SyncIncidentScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -1024,6 +1186,26 @@ export const DividendReceivedOrderByRelevanceFieldEnum = {
 } as const
 
 export type DividendReceivedOrderByRelevanceFieldEnum = (typeof DividendReceivedOrderByRelevanceFieldEnum)[keyof typeof DividendReceivedOrderByRelevanceFieldEnum]
+
+
+export const SyncRunOrderByRelevanceFieldEnum = {
+  task: 'task',
+  trigger: 'trigger',
+  status: 'status',
+  message: 'message'
+} as const
+
+export type SyncRunOrderByRelevanceFieldEnum = (typeof SyncRunOrderByRelevanceFieldEnum)[keyof typeof SyncRunOrderByRelevanceFieldEnum]
+
+
+export const SyncIncidentOrderByRelevanceFieldEnum = {
+  task: 'task',
+  level: 'level',
+  symbol: 'symbol',
+  message: 'message'
+} as const
+
+export type SyncIncidentOrderByRelevanceFieldEnum = (typeof SyncIncidentOrderByRelevanceFieldEnum)[keyof typeof SyncIncidentOrderByRelevanceFieldEnum]
 
 
 
@@ -1196,6 +1378,8 @@ export type GlobalOmitConfig = {
   exchangeRate?: Prisma.ExchangeRateOmit
   position?: Prisma.PositionOmit
   dividendReceived?: Prisma.DividendReceivedOmit
+  syncRun?: Prisma.SyncRunOmit
+  syncIncident?: Prisma.SyncIncidentOmit
 }
 
 /* Types for Logging */

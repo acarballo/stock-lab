@@ -5,6 +5,7 @@ import { Symbol } from "./pages/Symbol";
 import { Portfolio } from "./pages/Portfolio";
 import { Forex } from "./pages/Forex";
 import { DividendsReceived } from "./pages/DividendsReceived";
+import { Admin } from "./pages/Admin";
 
 export default function App() {
   return (
@@ -18,6 +19,7 @@ export default function App() {
             <Route path="/portfolio" element={<Portfolio />} />
             <Route path="/forex" element={<Forex />} />
             <Route path="/dividends-received" element={<DividendsReceived />} />
+            <Route path="/admin" element={<Admin />} />
           </Routes>
         </main>
       </div>

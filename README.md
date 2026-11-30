@@ -137,7 +137,7 @@ stock-lab/
 │   │   ├── db/prismaClient.ts   # Instancia de Prisma (adapter MariaDB)
 │   │   ├── fetchers/            # Yahoo Finance y Frankfurter
 │   │   ├── scheduler/           # Ejecución periódica
-│   │   ├── services/            # Divisas, frecuencia y almacenamiento diario
+│   │   ├── services/            # Divisas, tareas, frescura y almacenamiento
 │   │   ├── scripts/             # addSymbol, backfill de cotizaciones y dedupe
 │   │   └── utils/               # Logger y concurrencia
 │   ├── tests/                   # Tests de Vitest
@@ -291,6 +291,35 @@ O conectarte directamente con cualquier cliente MySQL (HeidiSQL, DBeaver, TableP
 | `dividends`      | Historial de dividendos                    |
 | `exchange_rates` | Tipos de cambio diarios                    |
 | `positions`      | Operaciones de cartera (compras y ventas)  |
+
+---
+
+## Administración
+
+La ruta `/admin` del frontend muestra:
+
+- Estado del API, la base de datos y las tareas programadas (última ejecución,
+  duración, procesados, errores y próxima ejecución).
+- Frescura por símbolo: última cotización, último dividendo, perfil actualizado
+  y estado `ok`/`stale`/`sin datos`.
+- Historial reciente de ejecuciones e incidencias con el error original de
+  Yahoo Finance o Frankfurter.
+
+Endpoints:
+
+| Método | Endpoint | Descripción |
+| --- | --- | --- |
+| `GET` | `/admin/overview` | Estado del sistema y de las tareas |
+| `GET` | `/admin/freshness` | Frescura de datos por símbolo |
+| `GET` | `/admin/runs` | Historial de ejecuciones |
+| `GET` | `/admin/incidents` | Incidencias recientes |
+
+Las ejecuciones se guardan en `sync_runs` y los errores en `sync_incidents`.
+La retención se configura con `SYNC_RUN_RETENTION_DAYS` (7 por defecto) y
+`SYNC_INCIDENT_RETENTION_DAYS` (30). Los umbrales de frescura son
+`QUOTE_STALE_DAYS` (5) y `PROFILE_STALE_DAYS` (10).
+
+No hay autenticación en `/admin`: está pensado para LAN o acceso por VPN.
 
 ---
 

@@ -5,6 +5,7 @@ const links = [
   { to: "/portfolio", label: "Cartera" },
   { to: "/dividends-received", label: "Dividendos" },
   { to: "/forex", label: "Forex" },
+  { to: "/admin", label: "Admin" },
 ];
 
 export function Navbar() {

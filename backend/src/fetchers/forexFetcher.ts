@@ -13,6 +13,7 @@ export interface ExchangeRateRecord {
 export async function fetchDailyRate(
   base: string = "USD",
   quote: string = "EUR",
+  onError?: (message: string) => void,
 ): Promise<ExchangeRateRecord | null> {
   try {
     const { data } = await axios.get(`${BASE_URL}/latest`, {
@@ -31,7 +32,9 @@ export async function fetchDailyRate(
       rate,
     };
   } catch (err) {
-    logger.error(`Error fetching forex ${base}/${quote}: ${(err as Error).message}`);
+    const message = (err as Error).message;
+    onError?.(message);
+    logger.error(`Error fetching forex ${base}/${quote}: ${message}`);
     return null;
   }
 }
@@ -40,6 +43,7 @@ export async function fetchHistoricalRates(
   base: string = "USD",
   quote: string = "EUR",
   startDate: string = "2020-01-01",
+  onError?: (message: string) => void,
 ): Promise<ExchangeRateRecord[]> {
   try {
     // La API v1 usa el formato fecha..fecha para series temporales
@@ -59,7 +63,9 @@ export async function fetchHistoricalRates(
     logger.info(`${base}/${quote} → ${records.length} registros históricos obtenidos`);
     return records;
   } catch (err) {
-    logger.error(`Error fetching historical forex: ${(err as Error).message}`);
+    const message = (err as Error).message;
+    onError?.(message);
+    logger.error(`Error fetching historical forex: ${message}`);
     return [];
   }
 }

@@ -4,12 +4,16 @@ import { prisma } from "../db/prismaClient";
 import { logger } from "../utils/logger";
 import { mapWithConcurrency } from "../utils/concurrency";
 import { buildCanonicalDayMap, resolveStorageTimestamp } from "../services/quoteStorage";
+import { recordIncident, runTask, type TaskTrigger } from "../services/taskRunner";
+import { registerTask } from "../services/taskRegistry";
 
 const parsedInterval = parseInt(process.env.FETCH_INTERVAL_MINUTES ?? "5", 10);
 const INTERVAL =
   Number.isFinite(parsedInterval) && parsedInterval > 0 && parsedInterval <= 59
     ? parsedInterval
     : 5;
+
+registerTask({ name: "quotes", label: "Cotizaciones", schedule: `cada ${INTERVAL} min` });
 
 async function getActiveSymbols(): Promise<string[]> {
   const rows = await prisma.symbol.findMany({
@@ -19,22 +23,13 @@ async function getActiveSymbols(): Promise<string[]> {
   return rows.map((r) => r.symbol);
 }
 
-let running = false;
-
-async function collectData() {
-  if (running) {
-    logger.warn("Recolección de cotizaciones ya en curso, se omite este ciclo");
-    return;
-  }
-
-  running = true;
-
-  try {
+async function collectData(trigger: TaskTrigger) {
+  await runTask("quotes", trigger, async () => {
     const symbols = await getActiveSymbols();
 
     if (symbols.length === 0) {
       logger.warn("No hay símbolos activos en la base de datos");
-      return;
+      return { processed: 0, errors: 0, message: "Sin símbolos activos" };
     }
 
     logger.info(`Iniciando recolección para: ${symbols.join(", ")}`);
@@ -50,9 +45,17 @@ async function collectData() {
     });
     const existingByDay = buildCanonicalDayMap(existingRows);
 
+    let processed = 0;
+    let errors = 0;
+
     await mapWithConcurrency(symbols, 5, async (symbol) => {
-      const quote = await fetchQuote(symbol);
-      if (!quote) return;
+      const quote = await fetchQuote(symbol, (message) => {
+        void recordIncident({ task: "quotes", symbol, message });
+      });
+      if (!quote) {
+        errors += 1;
+        return;
+      }
 
       const timestamp = resolveStorageTimestamp(symbol, quote.timestamp, existingByDay);
 
@@ -81,21 +84,26 @@ async function collectData() {
         },
       });
 
+      processed += 1;
       logger.info(`✓ ${symbol} → close: ${quote.close}`);
     });
-  } catch (err) {
-    logger.error(`Error en la recolección de cotizaciones: ${(err as Error).message}`);
-  } finally {
-    running = false;
-  }
+
+    return { processed, errors };
+  });
 }
 
 export function startScheduler() {
   // Ejecuta inmediatamente al arrancar
-  collectData();
+  collectData("boot");
 
   // Luego cada N minutos
   const cronExpression = `*/${INTERVAL} * * * *`;
-  cron.schedule(cronExpression, collectData);
+  const task = cron.schedule(cronExpression, () => collectData("cron"), { name: "quotes" });
+  registerTask({
+    name: "quotes",
+    label: "Cotizaciones",
+    schedule: `cada ${INTERVAL} min`,
+    scheduledTask: task,
+  });
   logger.info(`Scheduler activo. Intervalo: ${INTERVAL} min`);
 }

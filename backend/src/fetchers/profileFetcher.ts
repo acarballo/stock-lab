@@ -33,7 +33,10 @@ export interface SymbolProfile {
   currency: string | null;
 }
 
-export async function fetchProfile(symbol: string): Promise<SymbolProfile | null> {
+export async function fetchProfile(
+  symbol: string,
+  onError?: (message: string) => void,
+): Promise<SymbolProfile | null> {
   try {
     const summary = await yahooFinance.quoteSummary(symbol, {
       modules: ["assetProfile", "financialData", "defaultKeyStatistics", "summaryDetail", "price"],
@@ -73,7 +76,9 @@ export async function fetchProfile(symbol: string): Promise<SymbolProfile | null
       currency: price?.currency ?? null,
     };
   } catch (err) {
-    logger.error(`Error fetching profile ${symbol}: ${(err as Error).message}`);
+    const message = (err as Error).message;
+    onError?.(message);
+    logger.error(`Error fetching profile ${symbol}: ${message}`);
     return null;
   }
 }

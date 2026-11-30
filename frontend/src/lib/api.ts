@@ -186,6 +186,83 @@ export interface NewDividendReceived {
   notes?: string;
 }
 
+export type AdminRunStatus = "running" | "success" | "partial" | "error";
+export type FreshnessStatus = "ok" | "stale" | "never";
+
+export interface AdminRun {
+  id: number;
+  task: string;
+  trigger: string;
+  status: AdminRunStatus;
+  startedAt: string;
+  finishedAt: string | null;
+  durationMs: number | null;
+  processed: number;
+  errors: number;
+  message: string | null;
+}
+
+export interface AdminTask {
+  name: string;
+  label: string;
+  schedule: string;
+  running: boolean;
+  nextRun: string | null;
+  lastRun: AdminRun | null;
+}
+
+export interface AdminOverview {
+  generatedAt: string;
+  uptimeSeconds: number;
+  nodeVersion: string;
+  db: "ok" | "down";
+  counts: {
+    symbols: number;
+    stocks: number;
+    dividends: number;
+    exchangeRates: number;
+    positions: number;
+    dividendsReceived: number;
+    incidents24h: number;
+  };
+  latest: {
+    quote: { symbol: string; date: string; close: number } | null;
+    dividend: { symbol: string; date: string; amount: number } | null;
+    profile: { symbol: string; updatedAt: string } | null;
+    forex: { pair: string; date: string; rate: number } | null;
+  };
+  tasks: AdminTask[];
+}
+
+export interface AdminFreshnessRow {
+  symbol: string;
+  name: string | null;
+  currency: string;
+  lastQuoteDate: string | null;
+  lastQuoteClose: number | null;
+  lastDividendExDate: string | null;
+  profileUpdatedAt: string | null;
+  quoteStatus: FreshnessStatus;
+  profileStatus: FreshnessStatus;
+  status: FreshnessStatus;
+}
+
+export interface AdminFreshness {
+  generatedAt: string;
+  thresholds: { quoteStaleDays: number; profileStaleDays: number };
+  summary: { total: number; ok: number; stale: number; never: number };
+  rows: AdminFreshnessRow[];
+}
+
+export interface AdminIncident {
+  id: number;
+  task: string;
+  level: "warn" | "error";
+  symbol: string | null;
+  message: string;
+  createdAt: string;
+}
+
 export const apiClient = {
   getDashboard: () => api.get<DashboardItem[]>("/dashboard").then((r) => r.data),
   getSymbols: () => api.get<SymbolSummary[]>("/symbols").then((r) => r.data),
@@ -230,4 +307,15 @@ export const apiClient = {
     api.post("/dividends-received", data).then((r) => r.data),
   deleteDividendReceived: (id: number) =>
     api.delete(`/dividends-received/${id}`).then((r) => r.data),
+  getAdminOverview: () => api.get<AdminOverview>("/admin/overview").then((r) => r.data),
+  getAdminFreshness: (params?: { onlyStale?: boolean; limit?: number }) =>
+    api.get<AdminFreshness>("/admin/freshness", { params }).then((r) => r.data),
+  getAdminRuns: (params?: { task?: string; limit?: number }) =>
+    api.get<AdminRun[]>("/admin/runs", { params }).then((r) => r.data),
+  getAdminIncidents: (params?: {
+    task?: string;
+    symbol?: string;
+    level?: string;
+    limit?: number;
+  }) => api.get<AdminIncident[]>("/admin/incidents", { params }).then((r) => r.data),
 };

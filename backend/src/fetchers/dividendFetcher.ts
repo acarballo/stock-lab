@@ -7,7 +7,10 @@ export interface DividendEvent {
   amount: number;
 }
 
-export async function fetchDividends(symbol: string): Promise<DividendEvent[]> {
+export async function fetchDividends(
+  symbol: string,
+  onError?: (message: string) => void,
+): Promise<DividendEvent[]> {
   try {
     const url = `https://query1.finance.yahoo.com/v8/finance/chart/${symbol}`;
     const { data } = await axios.get(url, {
@@ -44,7 +47,9 @@ export async function fetchDividends(symbol: string): Promise<DividendEvent[]> {
     logger.info(`${symbol} → ${dividends.length} dividendos encontrados`);
     return dividends;
   } catch (err) {
-    logger.error(`Error fetching dividends ${symbol}: ${(err as Error).message}`);
+    const message = (err as Error).message;
+    onError?.(message);
+    logger.error(`Error fetching dividends ${symbol}: ${message}`);
     return [];
   }
 }

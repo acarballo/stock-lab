@@ -25,7 +25,10 @@ export interface DailyBar {
   volume: number;
 }
 
-export async function fetchQuote(symbol: string): Promise<Quote | null> {
+export async function fetchQuote(
+  symbol: string,
+  onError?: (message: string) => void,
+): Promise<Quote | null> {
   try {
     const url = `https://query1.finance.yahoo.com/v8/finance/chart/${symbol}`;
     const { data } = await axios.get(url, {
@@ -72,7 +75,9 @@ export async function fetchQuote(symbol: string): Promise<Quote | null> {
 
     return QuoteSchema.parse(quote);
   } catch (err) {
-    logger.error(`Error fetching ${symbol}: ${(err as Error).message}`);
+    const message = (err as Error).message;
+    onError?.(message);
+    logger.error(`Error fetching ${symbol}: ${message}`);
     return null;
   }
 }
@@ -81,7 +86,11 @@ export async function fetchQuote(symbol: string): Promise<Quote | null> {
  * Descarga el histórico diario de Yahoo para rellenar la gráfica.
  * Devuelve una barra por día de mercado (sin barras incompletas).
  */
-export async function fetchDailyHistory(symbol: string, range = "1y"): Promise<DailyBar[]> {
+export async function fetchDailyHistory(
+  symbol: string,
+  range = "1y",
+  onError?: (message: string) => void,
+): Promise<DailyBar[]> {
   try {
     const url = `https://query1.finance.yahoo.com/v8/finance/chart/${symbol}`;
     const { data } = await axios.get(url, {
@@ -120,7 +129,9 @@ export async function fetchDailyHistory(symbol: string, range = "1y"): Promise<D
     logger.info(`${symbol} → ${bars.length} barras diarias (${range})`);
     return bars;
   } catch (err) {
-    logger.error(`Error fetching history ${symbol}: ${(err as Error).message}`);
+    const message = (err as Error).message;
+    onError?.(message);
+    logger.error(`Error fetching history ${symbol}: ${message}`);
     return [];
   }
 }

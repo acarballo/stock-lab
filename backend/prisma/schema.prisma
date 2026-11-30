@@ -132,3 +132,33 @@ model DividendReceived {
   @@index([paymentDate])
   @@map("dividends_received")
 }
+
+model SyncRun {
+  id         Int       @id @default(autoincrement())
+  task       String    @db.VarChar(40)  // "quotes", "dividends", "profiles", "forex", "forex-history"
+  trigger    String    @db.VarChar(20)  // "boot", "cron", "manual"
+  status     String    @db.VarChar(20)  // "running", "success", "partial", "error"
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  durationMs Int?
+  processed  Int       @default(0)
+  errors     Int       @default(0)
+  message    String?   @db.Text
+
+  @@index([task, startedAt])
+  @@index([startedAt])
+  @@map("sync_runs")
+}
+
+model SyncIncident {
+  id        Int      @id @default(autoincrement())
+  task      String   @db.VarChar(40)
+  level     String   @db.VarChar(10) @default("error")
+  symbol    String?  @db.VarChar(20)
+  message   String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([task, symbol])
+  @@map("sync_incidents")
+}

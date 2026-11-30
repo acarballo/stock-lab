@@ -47,3 +47,13 @@ export type Position = Prisma.PositionModel
  * 
  */
 export type DividendReceived = Prisma.DividendReceivedModel
+/**
+ * Model SyncRun
+ * 
+ */
+export type SyncRun = Prisma.SyncRunModel
+/**
+ * Model SyncIncident
+ * 
+ */
+export type SyncIncident = Prisma.SyncIncidentModel
