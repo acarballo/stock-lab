@@ -59,7 +59,7 @@ export function Portfolio() {
     <div className="p-6 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-white text-2xl font-bold">Cartera</h1>
+        <h1 className="text-white text-2xl font-bold">Posiciones</h1>
         <button
           onClick={() => setShowForm(true)}
           className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"

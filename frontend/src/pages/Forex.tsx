@@ -39,7 +39,10 @@ export function Forex() {
 
   return (
     <div className="p-6 space-y-6">
-      <h1 className="text-white text-2xl font-bold">Tipo de cambio USD / EUR</h1>
+      <div>
+        <h1 className="text-white text-2xl font-bold">Divisas</h1>
+        <p className="text-gray-400 text-sm mt-1">Tipo de cambio USD / EUR</p>
+      </div>
 
       <div className="grid grid-cols-3 gap-3">
         <div className="bg-gray-800 rounded-xl p-4">
