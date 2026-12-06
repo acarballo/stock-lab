@@ -257,6 +257,16 @@ curl http://localhost:3000/positions/summary
 | Tipo de cambio USD/EUR | Diario (L-V)   | 17:00                  |
 | Perfil de empresa      | Semanal        | Domingos 08:00         |
 
+### Divisas
+
+- La página **Divisas** permite elegir entre los pares almacenados (`USD/EUR`,
+  `GBP/EUR`, etc.).
+- El scheduler añade automáticamente un par `<divisa>/EUR` por cada divisa
+  presente en `symbols`; no hay que registrar monedas a mano.
+- Al dar de alta un símbolo se refresca su par contra EUR en segundo plano.
+- Yahoo devuelve `GBp` para peniques; se normaliza a `GBX` para convertir a EUR
+  y para mostrarlo como `p` en el frontal.
+
 ### Almacenamiento de cotizaciones
 
 - `stocks` guarda **una única fila por símbolo y día de mercado** (OHLCV). El

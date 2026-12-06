@@ -3,6 +3,7 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
   EUR: "€",
   GBP: "£",
   GBX: "p", // Peniques británicos
+  GBp: "p", // Peniques tal y como los devuelve Yahoo
   CHF: "Fr",
   JPY: "¥",
   CAD: "C$",
@@ -22,8 +23,8 @@ export function formatPrice(
   if (value == null) return "—";
   const symbol = currencySymbol(currency);
 
-  // GBX (peniques) se muestra detrás del número, el resto delante
-  if (currency === "GBX") {
+  // GBX/GBp (peniques) se muestran detrás del número, el resto delante
+  if (currency === "GBX" || currency === "GBp") {
     return `${value.toFixed(decimals)}${symbol}`;
   }
   return `${symbol}${value.toFixed(decimals)}`;

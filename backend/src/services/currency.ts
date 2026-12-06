@@ -1,5 +1,5 @@
 import { prisma } from "../db/prismaClient";
-import { computeEurRate } from "./currencyRates";
+import { computeEurRate, normalizeCurrency } from "./currencyRates";
 
 export { computeEurRate };
 
@@ -17,7 +17,7 @@ export async function getEurRate(
   currency: string,
   cache?: Map<string, number | null>,
 ): Promise<number | null> {
-  const code = currency.toUpperCase();
+  const code = normalizeCurrency(currency);
 
   if (code === "EUR") {
     cache?.set(code, 1);

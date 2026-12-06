@@ -3,6 +3,7 @@ import YahooFinance from "yahoo-finance2";
 import { prisma } from "../../db/prismaClient";
 import { symbolParamSchema } from "../schemas";
 import { backfillSymbolHistory } from "../../services/quoteHistory";
+import { refreshCurrencyPair } from "../../services/exchangeRates";
 import { logger } from "../../utils/logger";
 import axios from "axios";
 
@@ -214,6 +215,11 @@ export async function symbolRoutes(app: FastifyInstance) {
             where: { symbol: upper },
             data: { active: true },
           });
+
+          void refreshCurrencyPair(existing.currency ?? "USD").catch((err) =>
+            logger.error(`Error actualizando el par de ${upper}: ${(err as Error).message}`),
+          );
+
           return reply.status(201).send({
             symbol: upper,
             name: existing.name,
@@ -259,6 +265,11 @@ export async function symbolRoutes(app: FastifyInstance) {
       // tenga datos desde el primer momento.
       void backfillSymbolHistory(upper).catch((err) =>
         logger.error(`Error en backfill de ${upper}: ${(err as Error).message}`),
+      );
+
+      // Asegurar que el par de la divisa está disponible cuanto antes.
+      void refreshCurrencyPair(currency).catch((err) =>
+        logger.error(`Error actualizando el par de ${upper}: ${(err as Error).message}`),
       );
 
       return reply.status(201).send({

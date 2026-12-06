@@ -6,6 +6,8 @@ describe("currencySymbol", () => {
     expect(currencySymbol("USD")).toBe("$");
     expect(currencySymbol("EUR")).toBe("€");
     expect(currencySymbol("GBP")).toBe("£");
+    expect(currencySymbol("GBp")).toBe("p");
+    expect(currencySymbol("GBX")).toBe("p");
   });
 
   it("usa el código como prefijo si no lo conoce", () => {
@@ -22,9 +24,10 @@ describe("formatPrice", () => {
     expect(formatPrice(null, "USD")).toBe("—");
   });
 
-  it("coloca el símbolo delante salvo en GBX", () => {
+  it("coloca el símbolo delante salvo en GBX/GBp", () => {
     expect(formatPrice(12.345, "USD")).toBe("$12.35");
     expect(formatPrice(12.345, "GBX")).toBe("12.35p");
+    expect(formatPrice(12.345, "GBp")).toBe("12.35p");
   });
 
   it("respeta el número de decimales", () => {

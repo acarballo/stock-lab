@@ -4,6 +4,34 @@ import { dateRangeSchema } from "../schemas";
 import type { Prisma } from "../../generated/prisma/client.js";
 
 export async function forexRoutes(app: FastifyInstance) {
+  // GET /forex
+  app.get(
+    "/",
+    {
+      schema: {
+        summary: "Lista de pares de divisas disponibles",
+        tags: ["Forex"],
+      },
+    },
+    async () => {
+      const rows = await prisma.exchangeRate.groupBy({
+        by: ["base", "quote"],
+        _count: { id: true },
+        _max: { date: true },
+      });
+
+      return rows
+        .map((row) => ({
+          base: row.base,
+          quote: row.quote,
+          pair: `${row.base}/${row.quote}`,
+          lastDate: row._max.date,
+          count: row._count.id,
+        }))
+        .sort((a, b) => a.pair.localeCompare(b.pair));
+    },
+  );
+
   // GET /forex/USD/EUR
   app.get(
     "/:base/:quote",

@@ -93,6 +93,14 @@ export interface ForexRate {
   rate: number;
 }
 
+export interface ForexPair {
+  base: string;
+  quote: string;
+  pair: string;
+  lastDate: string | null;
+  count: number;
+}
+
 export interface PositionSummary {
   symbol: string;
   buys: number;
@@ -278,6 +286,7 @@ export const apiClient = {
   getDividends: (s: string) => api.get<Dividend[]>(`/dividends/${s}`).then((r) => r.data),
   getForex: (base = "USD", quote = "EUR", limit = 365) =>
     api.get<ForexRate[]>(`/forex/${base}/${quote}`, { params: { limit } }).then((r) => r.data),
+  getForexPairs: () => api.get<ForexPair[]>("/forex").then((r) => r.data),
   getSymbolSectors: () =>
     api.get<SymbolSummary[]>("/symbols").then((r) =>
       r.data.reduce(

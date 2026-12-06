@@ -2,6 +2,7 @@ import "dotenv/config";
 import axios from "axios";
 import { prisma } from "../db/prismaClient";
 import { backfillSymbolHistory } from "../services/quoteHistory";
+import { refreshCurrencyPair } from "../services/exchangeRates";
 import { logger } from "../utils/logger";
 
 interface SymbolInfo {
@@ -66,6 +67,9 @@ async function addSymbol(symbol: string) {
 
   const bars = await backfillSymbolHistory(upper);
   logger.info(`✓ ${upper} → ${bars} barras diarias importadas`);
+
+  await refreshCurrencyPair(currency);
+  logger.info(`✓ ${upper} → par de divisa ${currency} actualizado`);
 
   await prisma.$disconnect();
 }

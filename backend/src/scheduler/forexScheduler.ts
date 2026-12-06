@@ -5,6 +5,8 @@ import { logger } from "../utils/logger";
 import { recordIncident, runTask, type TaskTrigger } from "../services/taskRunner";
 import { registerTask } from "../services/taskRegistry";
 import { nextWeekdayAt } from "../services/schedule";
+import { normalizeExchangeCurrency } from "../services/currencyRates";
+import { upsertExchangeRate } from "../services/exchangeRates";
 
 // Pares de divisas base; se amplían con las divisas presentes en los símbolos
 const STATIC_PAIRS = [
@@ -40,8 +42,7 @@ async function getTrackedPairs(): Promise<CurrencyPair[]> {
   for (const { currency } of symbols) {
     if (!currency) continue;
 
-    const code = currency.toUpperCase();
-    const base = code === "GBX" ? "GBP" : code;
+    const base = normalizeExchangeCurrency(currency);
     if (base === "EUR") continue;
 
     const key = `${base}/EUR`;
@@ -52,25 +53,6 @@ async function getTrackedPairs(): Promise<CurrencyPair[]> {
   }
 
   return pairs;
-}
-
-async function upsertRate(record: { date: Date; base: string; quote: string; rate: number }) {
-  await prisma.exchangeRate.upsert({
-    where: {
-      date_base_quote: {
-        date: record.date,
-        base: record.base,
-        quote: record.quote,
-      },
-    },
-    update: { rate: record.rate },
-    create: {
-      date: record.date,
-      base: record.base,
-      quote: record.quote,
-      rate: record.rate,
-    },
-  });
 }
 
 async function collectDailyRates(trigger: TaskTrigger) {
@@ -93,7 +75,7 @@ async function collectDailyRates(trigger: TaskTrigger) {
         continue;
       }
 
-      await upsertRate(record);
+      await upsertExchangeRate(record);
       processed += 1;
       logger.info(`✓ ${base}/${quote} → ${record.rate}`);
     }
@@ -129,7 +111,7 @@ async function importHistoricalRates() {
       }
 
       for (const record of records) {
-        await upsertRate(record);
+        await upsertExchangeRate(record);
       }
 
       processed += records.length;
