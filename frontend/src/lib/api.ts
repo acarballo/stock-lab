@@ -42,6 +42,9 @@ export interface SymbolProfile extends SymbolSummary {
   frequency: string | null;
   marketCap: number | null;
   peRatio: number | null;
+  forwardPeRatio: number | null;
+  trailingEps: number | null;
+  forwardEps: number | null;
   pegRatio: number | null;
   beta: number | null;
   fiftyTwoWeekHigh: number | null;
@@ -65,6 +68,7 @@ export interface DashboardItem {
   price: number | null;
   lastUpdated: string | null;
   peRatio: number | null;
+  forwardPe: number | null;
   beta: number | null;
   marketCap: number | null;
   frequency: string | null;

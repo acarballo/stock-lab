@@ -18,6 +18,9 @@ export interface SymbolProfile {
   exchange: string | null;
   marketCap: bigint | null;
   peRatio: number | null;
+  forwardPeRatio: number | null;
+  trailingEps: number | null;
+  forwardEps: number | null;
   pegRatio: number | null;
   beta: number | null;
   fiftyTwoWeekHigh: number | null;
@@ -61,6 +64,9 @@ export async function fetchProfile(
       exchange: price?.exchangeName ?? null,
       marketCap: price?.marketCap ? BigInt(Math.round(price.marketCap)) : null,
       peRatio: detail?.trailingPE ?? null,
+      forwardPeRatio: detail?.forwardPE ?? null,
+      trailingEps: stats?.trailingEps ?? null,
+      forwardEps: stats?.forwardEps ?? null,
       pegRatio: stats?.pegRatio ?? null,
       beta: stats?.beta ?? null,
       fiftyTwoWeekHigh: detail?.fiftyTwoWeekHigh ?? null,

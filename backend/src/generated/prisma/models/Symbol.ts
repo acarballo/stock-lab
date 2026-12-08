@@ -31,6 +31,9 @@ export type SymbolAvgAggregateOutputType = {
   employees: number | null
   marketCap: number | null
   peRatio: runtime.Decimal | null
+  forwardPeRatio: runtime.Decimal | null
+  trailingEps: runtime.Decimal | null
+  forwardEps: runtime.Decimal | null
   pegRatio: runtime.Decimal | null
   beta: runtime.Decimal | null
   fiftyTwoWeekHigh: runtime.Decimal | null
@@ -51,6 +54,9 @@ export type SymbolSumAggregateOutputType = {
   employees: number | null
   marketCap: bigint | null
   peRatio: runtime.Decimal | null
+  forwardPeRatio: runtime.Decimal | null
+  trailingEps: runtime.Decimal | null
+  forwardEps: runtime.Decimal | null
   pegRatio: runtime.Decimal | null
   beta: runtime.Decimal | null
   fiftyTwoWeekHigh: runtime.Decimal | null
@@ -82,6 +88,9 @@ export type SymbolMinAggregateOutputType = {
   exchange: string | null
   marketCap: bigint | null
   peRatio: runtime.Decimal | null
+  forwardPeRatio: runtime.Decimal | null
+  trailingEps: runtime.Decimal | null
+  forwardEps: runtime.Decimal | null
   pegRatio: runtime.Decimal | null
   beta: runtime.Decimal | null
   fiftyTwoWeekHigh: runtime.Decimal | null
@@ -115,6 +124,9 @@ export type SymbolMaxAggregateOutputType = {
   exchange: string | null
   marketCap: bigint | null
   peRatio: runtime.Decimal | null
+  forwardPeRatio: runtime.Decimal | null
+  trailingEps: runtime.Decimal | null
+  forwardEps: runtime.Decimal | null
   pegRatio: runtime.Decimal | null
   beta: runtime.Decimal | null
   fiftyTwoWeekHigh: runtime.Decimal | null
@@ -148,6 +160,9 @@ export type SymbolCountAggregateOutputType = {
   exchange: number
   marketCap: number
   peRatio: number
+  forwardPeRatio: number
+  trailingEps: number
+  forwardEps: number
   pegRatio: number
   beta: number
   fiftyTwoWeekHigh: number
@@ -172,6 +187,9 @@ export type SymbolAvgAggregateInputType = {
   employees?: true
   marketCap?: true
   peRatio?: true
+  forwardPeRatio?: true
+  trailingEps?: true
+  forwardEps?: true
   pegRatio?: true
   beta?: true
   fiftyTwoWeekHigh?: true
@@ -192,6 +210,9 @@ export type SymbolSumAggregateInputType = {
   employees?: true
   marketCap?: true
   peRatio?: true
+  forwardPeRatio?: true
+  trailingEps?: true
+  forwardEps?: true
   pegRatio?: true
   beta?: true
   fiftyTwoWeekHigh?: true
@@ -223,6 +244,9 @@ export type SymbolMinAggregateInputType = {
   exchange?: true
   marketCap?: true
   peRatio?: true
+  forwardPeRatio?: true
+  trailingEps?: true
+  forwardEps?: true
   pegRatio?: true
   beta?: true
   fiftyTwoWeekHigh?: true
@@ -256,6 +280,9 @@ export type SymbolMaxAggregateInputType = {
   exchange?: true
   marketCap?: true
   peRatio?: true
+  forwardPeRatio?: true
+  trailingEps?: true
+  forwardEps?: true
   pegRatio?: true
   beta?: true
   fiftyTwoWeekHigh?: true
@@ -289,6 +316,9 @@ export type SymbolCountAggregateInputType = {
   exchange?: true
   marketCap?: true
   peRatio?: true
+  forwardPeRatio?: true
+  trailingEps?: true
+  forwardEps?: true
   pegRatio?: true
   beta?: true
   fiftyTwoWeekHigh?: true
@@ -409,6 +439,9 @@ export type SymbolGroupByOutputType = {
   exchange: string | null
   marketCap: bigint | null
   peRatio: runtime.Decimal | null
+  forwardPeRatio: runtime.Decimal | null
+  trailingEps: runtime.Decimal | null
+  forwardEps: runtime.Decimal | null
   pegRatio: runtime.Decimal | null
   beta: runtime.Decimal | null
   fiftyTwoWeekHigh: runtime.Decimal | null
@@ -465,6 +498,9 @@ export type SymbolWhereInput = {
   exchange?: Prisma.StringNullableFilter<"Symbol"> | string | null
   marketCap?: Prisma.BigIntNullableFilter<"Symbol"> | bigint | number | null
   peRatio?: Prisma.DecimalNullableFilter<"Symbol"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  forwardPeRatio?: Prisma.DecimalNullableFilter<"Symbol"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  trailingEps?: Prisma.DecimalNullableFilter<"Symbol"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  forwardEps?: Prisma.DecimalNullableFilter<"Symbol"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   pegRatio?: Prisma.DecimalNullableFilter<"Symbol"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   beta?: Prisma.DecimalNullableFilter<"Symbol"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fiftyTwoWeekHigh?: Prisma.DecimalNullableFilter<"Symbol"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -498,6 +534,9 @@ export type SymbolOrderByWithRelationInput = {
   exchange?: Prisma.SortOrderInput | Prisma.SortOrder
   marketCap?: Prisma.SortOrderInput | Prisma.SortOrder
   peRatio?: Prisma.SortOrderInput | Prisma.SortOrder
+  forwardPeRatio?: Prisma.SortOrderInput | Prisma.SortOrder
+  trailingEps?: Prisma.SortOrderInput | Prisma.SortOrder
+  forwardEps?: Prisma.SortOrderInput | Prisma.SortOrder
   pegRatio?: Prisma.SortOrderInput | Prisma.SortOrder
   beta?: Prisma.SortOrderInput | Prisma.SortOrder
   fiftyTwoWeekHigh?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -535,6 +574,9 @@ export type SymbolWhereUniqueInput = Prisma.AtLeast<{
   exchange?: Prisma.StringNullableFilter<"Symbol"> | string | null
   marketCap?: Prisma.BigIntNullableFilter<"Symbol"> | bigint | number | null
   peRatio?: Prisma.DecimalNullableFilter<"Symbol"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  forwardPeRatio?: Prisma.DecimalNullableFilter<"Symbol"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  trailingEps?: Prisma.DecimalNullableFilter<"Symbol"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  forwardEps?: Prisma.DecimalNullableFilter<"Symbol"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   pegRatio?: Prisma.DecimalNullableFilter<"Symbol"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   beta?: Prisma.DecimalNullableFilter<"Symbol"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fiftyTwoWeekHigh?: Prisma.DecimalNullableFilter<"Symbol"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -568,6 +610,9 @@ export type SymbolOrderByWithAggregationInput = {
   exchange?: Prisma.SortOrderInput | Prisma.SortOrder
   marketCap?: Prisma.SortOrderInput | Prisma.SortOrder
   peRatio?: Prisma.SortOrderInput | Prisma.SortOrder
+  forwardPeRatio?: Prisma.SortOrderInput | Prisma.SortOrder
+  trailingEps?: Prisma.SortOrderInput | Prisma.SortOrder
+  forwardEps?: Prisma.SortOrderInput | Prisma.SortOrder
   pegRatio?: Prisma.SortOrderInput | Prisma.SortOrder
   beta?: Prisma.SortOrderInput | Prisma.SortOrder
   fiftyTwoWeekHigh?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -609,6 +654,9 @@ export type SymbolScalarWhereWithAggregatesInput = {
   exchange?: Prisma.StringNullableWithAggregatesFilter<"Symbol"> | string | null
   marketCap?: Prisma.BigIntNullableWithAggregatesFilter<"Symbol"> | bigint | number | null
   peRatio?: Prisma.DecimalNullableWithAggregatesFilter<"Symbol"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  forwardPeRatio?: Prisma.DecimalNullableWithAggregatesFilter<"Symbol"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  trailingEps?: Prisma.DecimalNullableWithAggregatesFilter<"Symbol"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  forwardEps?: Prisma.DecimalNullableWithAggregatesFilter<"Symbol"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   pegRatio?: Prisma.DecimalNullableWithAggregatesFilter<"Symbol"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   beta?: Prisma.DecimalNullableWithAggregatesFilter<"Symbol"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fiftyTwoWeekHigh?: Prisma.DecimalNullableWithAggregatesFilter<"Symbol"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -641,6 +689,9 @@ export type SymbolCreateInput = {
   exchange?: string | null
   marketCap?: bigint | number | null
   peRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  forwardPeRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  trailingEps?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  forwardEps?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   pegRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   beta?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fiftyTwoWeekHigh?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -674,6 +725,9 @@ export type SymbolUncheckedCreateInput = {
   exchange?: string | null
   marketCap?: bigint | number | null
   peRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  forwardPeRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  trailingEps?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  forwardEps?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   pegRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   beta?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fiftyTwoWeekHigh?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -706,6 +760,9 @@ export type SymbolUpdateInput = {
   exchange?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   marketCap?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   peRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  forwardPeRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  trailingEps?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  forwardEps?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   pegRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   beta?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fiftyTwoWeekHigh?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -739,6 +796,9 @@ export type SymbolUncheckedUpdateInput = {
   exchange?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   marketCap?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   peRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  forwardPeRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  trailingEps?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  forwardEps?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   pegRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   beta?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fiftyTwoWeekHigh?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -772,6 +832,9 @@ export type SymbolCreateManyInput = {
   exchange?: string | null
   marketCap?: bigint | number | null
   peRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  forwardPeRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  trailingEps?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  forwardEps?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   pegRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   beta?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fiftyTwoWeekHigh?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -804,6 +867,9 @@ export type SymbolUpdateManyMutationInput = {
   exchange?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   marketCap?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   peRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  forwardPeRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  trailingEps?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  forwardEps?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   pegRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   beta?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fiftyTwoWeekHigh?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -837,6 +903,9 @@ export type SymbolUncheckedUpdateManyInput = {
   exchange?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   marketCap?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   peRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  forwardPeRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  trailingEps?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  forwardEps?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   pegRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   beta?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fiftyTwoWeekHigh?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -876,6 +945,9 @@ export type SymbolCountOrderByAggregateInput = {
   exchange?: Prisma.SortOrder
   marketCap?: Prisma.SortOrder
   peRatio?: Prisma.SortOrder
+  forwardPeRatio?: Prisma.SortOrder
+  trailingEps?: Prisma.SortOrder
+  forwardEps?: Prisma.SortOrder
   pegRatio?: Prisma.SortOrder
   beta?: Prisma.SortOrder
   fiftyTwoWeekHigh?: Prisma.SortOrder
@@ -898,6 +970,9 @@ export type SymbolAvgOrderByAggregateInput = {
   employees?: Prisma.SortOrder
   marketCap?: Prisma.SortOrder
   peRatio?: Prisma.SortOrder
+  forwardPeRatio?: Prisma.SortOrder
+  trailingEps?: Prisma.SortOrder
+  forwardEps?: Prisma.SortOrder
   pegRatio?: Prisma.SortOrder
   beta?: Prisma.SortOrder
   fiftyTwoWeekHigh?: Prisma.SortOrder
@@ -929,6 +1004,9 @@ export type SymbolMaxOrderByAggregateInput = {
   exchange?: Prisma.SortOrder
   marketCap?: Prisma.SortOrder
   peRatio?: Prisma.SortOrder
+  forwardPeRatio?: Prisma.SortOrder
+  trailingEps?: Prisma.SortOrder
+  forwardEps?: Prisma.SortOrder
   pegRatio?: Prisma.SortOrder
   beta?: Prisma.SortOrder
   fiftyTwoWeekHigh?: Prisma.SortOrder
@@ -962,6 +1040,9 @@ export type SymbolMinOrderByAggregateInput = {
   exchange?: Prisma.SortOrder
   marketCap?: Prisma.SortOrder
   peRatio?: Prisma.SortOrder
+  forwardPeRatio?: Prisma.SortOrder
+  trailingEps?: Prisma.SortOrder
+  forwardEps?: Prisma.SortOrder
   pegRatio?: Prisma.SortOrder
   beta?: Prisma.SortOrder
   fiftyTwoWeekHigh?: Prisma.SortOrder
@@ -984,6 +1065,9 @@ export type SymbolSumOrderByAggregateInput = {
   employees?: Prisma.SortOrder
   marketCap?: Prisma.SortOrder
   peRatio?: Prisma.SortOrder
+  forwardPeRatio?: Prisma.SortOrder
+  trailingEps?: Prisma.SortOrder
+  forwardEps?: Prisma.SortOrder
   pegRatio?: Prisma.SortOrder
   beta?: Prisma.SortOrder
   fiftyTwoWeekHigh?: Prisma.SortOrder
@@ -1069,6 +1153,9 @@ export type SymbolSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   exchange?: boolean
   marketCap?: boolean
   peRatio?: boolean
+  forwardPeRatio?: boolean
+  trailingEps?: boolean
+  forwardEps?: boolean
   pegRatio?: boolean
   beta?: boolean
   fiftyTwoWeekHigh?: boolean
@@ -1104,6 +1191,9 @@ export type SymbolSelectScalar = {
   exchange?: boolean
   marketCap?: boolean
   peRatio?: boolean
+  forwardPeRatio?: boolean
+  trailingEps?: boolean
+  forwardEps?: boolean
   pegRatio?: boolean
   beta?: boolean
   fiftyTwoWeekHigh?: boolean
@@ -1121,7 +1211,7 @@ export type SymbolSelectScalar = {
   profileUpdatedAt?: boolean
 }
 
-export type SymbolOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "symbol" | "name" | "active" | "currency" | "createdAt" | "sector" | "industry" | "description" | "employees" | "website" | "country" | "exchange" | "marketCap" | "peRatio" | "pegRatio" | "beta" | "fiftyTwoWeekHigh" | "fiftyTwoWeekLow" | "dividendYield" | "payoutRatio" | "revenuePerShare" | "returnOnEquity" | "debtToEquity" | "currentRatio" | "grossMargin" | "operatingMargin" | "profitMargin" | "frequency" | "profileUpdatedAt", ExtArgs["result"]["symbol"]>
+export type SymbolOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "symbol" | "name" | "active" | "currency" | "createdAt" | "sector" | "industry" | "description" | "employees" | "website" | "country" | "exchange" | "marketCap" | "peRatio" | "forwardPeRatio" | "trailingEps" | "forwardEps" | "pegRatio" | "beta" | "fiftyTwoWeekHigh" | "fiftyTwoWeekLow" | "dividendYield" | "payoutRatio" | "revenuePerShare" | "returnOnEquity" | "debtToEquity" | "currentRatio" | "grossMargin" | "operatingMargin" | "profitMargin" | "frequency" | "profileUpdatedAt", ExtArgs["result"]["symbol"]>
 
 export type $SymbolPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Symbol"
@@ -1142,6 +1232,9 @@ export type $SymbolPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     exchange: string | null
     marketCap: bigint | null
     peRatio: runtime.Decimal | null
+    forwardPeRatio: runtime.Decimal | null
+    trailingEps: runtime.Decimal | null
+    forwardEps: runtime.Decimal | null
     pegRatio: runtime.Decimal | null
     beta: runtime.Decimal | null
     fiftyTwoWeekHigh: runtime.Decimal | null
@@ -1541,6 +1634,9 @@ export interface SymbolFieldRefs {
   readonly exchange: Prisma.FieldRef<"Symbol", 'String'>
   readonly marketCap: Prisma.FieldRef<"Symbol", 'BigInt'>
   readonly peRatio: Prisma.FieldRef<"Symbol", 'Decimal'>
+  readonly forwardPeRatio: Prisma.FieldRef<"Symbol", 'Decimal'>
+  readonly trailingEps: Prisma.FieldRef<"Symbol", 'Decimal'>
+  readonly forwardEps: Prisma.FieldRef<"Symbol", 'Decimal'>
   readonly pegRatio: Prisma.FieldRef<"Symbol", 'Decimal'>
   readonly beta: Prisma.FieldRef<"Symbol", 'Decimal'>
   readonly fiftyTwoWeekHigh: Prisma.FieldRef<"Symbol", 'Decimal'>

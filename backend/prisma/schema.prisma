@@ -27,6 +27,9 @@ model Symbol {
   // Ratios y métricas clave
   marketCap         BigInt?
   peRatio           Decimal? @db.Decimal(10, 4)
+  forwardPeRatio    Decimal? @db.Decimal(10, 4)
+  trailingEps       Decimal? @db.Decimal(10, 4)
+  forwardEps        Decimal? @db.Decimal(10, 4)
   pegRatio          Decimal? @db.Decimal(10, 4)
   beta              Decimal? @db.Decimal(10, 4)
   fiftyTwoWeekHigh  Decimal? @db.Decimal(10, 4)

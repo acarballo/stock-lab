@@ -33,4 +33,9 @@ describe("formatPrice", () => {
   it("respeta el número de decimales", () => {
     expect(formatPrice(1.23456, "EUR", 4)).toBe("€1.2346");
   });
+
+  it("coloca el signo negativo delante", () => {
+    expect(formatPrice(-2.93, "USD")).toBe("-$2.93");
+    expect(formatPrice(-32.83, "GBp")).toBe("-32.83p");
+  });
 });

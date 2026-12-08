@@ -1,5 +1,6 @@
 import { FastifyInstance } from "fastify";
 import { prisma } from "../../db/prismaClient";
+import { calculatePe } from "../../services/valuation";
 
 export async function dashboardRoutes(app: FastifyInstance) {
   // GET /dashboard
@@ -71,19 +72,28 @@ export async function dashboardRoutes(app: FastifyInstance) {
         const mult = multiplier[s.frequency ?? ""] ?? 4;
         const annualDividend = lastDividend ? Number(lastDividend.amount) * mult : null;
         const price = lastQuote ? Number(lastQuote.close) : null;
+        const currency = s.currency ?? "USD";
         const yieldPct =
           annualDividend != null && price
             ? Math.round((annualDividend / price) * 10000) / 100
             : null;
 
+        const trailingPe =
+          calculatePe(price, s.trailingEps != null ? Number(s.trailingEps) : null, currency) ??
+          (s.peRatio ? Number(s.peRatio) : null);
+        const forwardPe =
+          calculatePe(price, s.forwardEps != null ? Number(s.forwardEps) : null, currency) ??
+          (s.forwardPeRatio ? Number(s.forwardPeRatio) : null);
+
         return {
           symbol: s.symbol,
           name: s.name,
           sector: s.sector,
-          currency: s.currency ?? "USD",
+          currency,
           price,
           lastUpdated: lastQuote?.timestamp ?? null,
-          peRatio: s.peRatio ? Number(s.peRatio) : null,
+          peRatio: trailingPe,
+          forwardPe,
           beta: s.beta ? Number(s.beta) : null,
           marketCap: s.marketCap ? Number(s.marketCap) : null,
           frequency: s.frequency,

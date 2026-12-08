@@ -22,10 +22,12 @@ export function formatPrice(
 ): string {
   if (value == null) return "—";
   const symbol = currencySymbol(currency);
+  const amount = Math.abs(value).toFixed(decimals);
+  const sign = value < 0 ? "-" : "";
 
   // GBX/GBp (peniques) se muestran detrás del número, el resto delante
   if (currency === "GBX" || currency === "GBp") {
-    return `${value.toFixed(decimals)}${symbol}`;
+    return `${sign}${amount}${symbol}`;
   }
-  return `${symbol}${value.toFixed(decimals)}`;
+  return `${sign}${symbol}${amount}`;
 }

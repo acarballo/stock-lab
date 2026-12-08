@@ -7,6 +7,7 @@ Servicio de recopilación y consulta de datos financieros en tiempo real. Monito
 - Recopilación automática de cotizaciones (OHLCV) vía Yahoo Finance
 - Historial de dividendos con frecuencia calculada automáticamente
 - Perfil de empresa: sector, industria, ratios clave (P/E, beta, market cap)
+- PER trailing y forward calculados con el último precio y el EPS de Yahoo
 - Tipo de cambio USD/EUR diario vía Frankfurter API (BCE)
 - Gestión de cartera: registro de compras y ventas con P&L en EUR
 - API REST documentada con Swagger UI
@@ -266,6 +267,16 @@ curl http://localhost:3000/positions/summary
 - Al dar de alta un símbolo se refresca su par contra EUR en segundo plano.
 - Yahoo devuelve `GBp` para peniques; se normaliza a `GBX` para convertir a EUR
   y para mostrarlo como `p` en el frontal.
+
+### Valoración
+
+- El Dashboard y la ficha de cada acción muestran **PER trailing** y **PER
+  forward**.
+- Se calculan con el último cierre y el EPS de Yahoo (`trailingEps` y
+  `forwardEps`). Si el EPS no es positivo se muestra `—`.
+- Si Yahoo no da EPS, se usa su ratio (`trailingPE`/`forwardPE`) como respaldo.
+- En acciones denominadas en peniques (`GBp`) el precio se normaliza a libras
+  antes de dividir por el EPS.
 
 ### Almacenamiento de cotizaciones
 

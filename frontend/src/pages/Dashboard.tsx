@@ -10,6 +10,7 @@ type SortField =
   | "sector"
   | "price"
   | "peRatio"
+  | "forwardPe"
   | "beta"
   | "marketCap"
   | "lastDividend"
@@ -149,8 +150,16 @@ export function Dashboard() {
                 right
               />
               <Th
-                label="P/E"
+                label="P/E trail."
                 field="peRatio"
+                current={sortField}
+                dir={sortDir}
+                onSort={handleSort}
+                right
+              />
+              <Th
+                label="P/E fwd"
+                field="forwardPe"
                 current={sortField}
                 dir={sortDir}
                 onSort={handleSort}
@@ -207,6 +216,7 @@ export function Dashboard() {
                   {formatPrice(d.price, d.currency)}
                 </td>
                 <td className="px-4 py-3 text-right text-gray-300">{fmt(d.peRatio)}</td>
+                <td className="px-4 py-3 text-right text-gray-300">{fmt(d.forwardPe)}</td>
                 <td className="px-4 py-3 text-right text-gray-300">{fmt(d.beta)}</td>
                 <td className="px-4 py-3 text-right text-gray-300">
                   {fmtMarketCap(d.marketCap, d.currency)}

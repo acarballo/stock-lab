@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { apiClient } from "../lib/api";
 import type { SymbolProfile } from "../lib/api";
 import { formatPrice } from "../lib/currency";
+import { calculatePe, epsCurrency } from "../lib/valuation";
 
 export function Symbol() {
   const { symbol = "" } = useParams();
@@ -30,6 +31,15 @@ export function Symbol() {
   }, [symbol]);
 
   const lastQuote = quotes[quotes.length - 1];
+  const currentPrice = lastQuote?.close ?? null;
+  const trailingPe =
+    calculatePe(currentPrice, profile?.trailingEps ?? null, profile?.currency) ??
+    profile?.peRatio ??
+    null;
+  const forwardPe =
+    calculatePe(currentPrice, profile?.forwardEps ?? null, profile?.currency) ??
+    profile?.forwardPeRatio ??
+    null;
 
   return (
     <div className="p-6 space-y-6">
@@ -48,7 +58,7 @@ export function Symbol() {
             label="Precio"
             value={formatPrice(lastQuote?.close ?? null, profile?.currency)}
           />
-          <StatCard label="P/E" value={profile.peRatio?.toFixed(2) ?? "—"} />
+          <StatCard label="P/E trail." value={trailingPe?.toFixed(2) ?? "—"} />
           <StatCard label="Beta" value={profile.beta?.toFixed(2) ?? "—"} />
           <StatCard
             label="Div. Yield"
@@ -62,6 +72,27 @@ export function Symbol() {
             label="52W Low"
             value={formatPrice(profile?.fiftyTwoWeekLow, profile?.currency)}
           />
+        </div>
+      )}
+
+      {profile && (
+        <div className="bg-gray-800 rounded-xl p-4">
+          <h3 className="text-gray-300 text-sm font-medium mb-3">Valoración</h3>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <StatCard label="P/E forward" value={forwardPe?.toFixed(2) ?? "—"} />
+            <StatCard
+              label="EPS trailing"
+              value={formatPrice(profile.trailingEps, epsCurrency(profile.currency))}
+            />
+            <StatCard
+              label="EPS forward"
+              value={formatPrice(profile.forwardEps, epsCurrency(profile.currency))}
+            />
+          </div>
+          <p className="text-gray-500 text-xs mt-3">
+            PER calculado con el último precio y el EPS de Yahoo. Si el EPS no es positivo se
+            muestra —.
+          </p>
         </div>
       )}
 
