@@ -91,8 +91,19 @@ export async function dividendsReceivedRoutes(app: FastifyInstance) {
         bySymbol[symbol].byYear[year].payments += 1;
       }
 
+      const symbolCodes = Object.keys(bySymbol);
+      const symbolRows =
+        symbolCodes.length > 0
+          ? await prisma.symbol.findMany({
+              where: { symbol: { in: symbolCodes } },
+              select: { symbol: true, name: true },
+            })
+          : [];
+      const nameBySymbol = new Map(symbolRows.map((row) => [row.symbol, row.name]));
+
       return Object.values(bySymbol).map((s) => ({
         symbol: s.symbol,
+        name: nameBySymbol.get(s.symbol) ?? null,
         totalNetEur: Math.round(s.totalNetEur * 100) / 100,
         totalWithheld: Math.round(s.totalWithheld * 100) / 100,
         byYear: Object.values(s.byYear).sort((a, b) => b.year - a.year),

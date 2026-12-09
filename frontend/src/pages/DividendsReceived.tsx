@@ -97,7 +97,10 @@ export function DividendsReceived() {
                   <td className="px-4 py-3 text-gray-500 text-xs">
                     {expanded === d.symbol ? "▼" : "▶"}
                   </td>
-                  <td className="px-4 py-3 font-bold text-indigo-400">{d.symbol}</td>
+                  <td className="px-4 py-3">
+                    <span className="font-bold text-indigo-400">{d.symbol}</span>
+                    {d.name && <span className="ml-2 text-xs text-gray-400">{d.name}</span>}
+                  </td>
                   <td className="px-4 py-3 text-right text-gray-300">
                     {d.byYear.reduce((s, y) => s + y.payments, 0)}
                   </td>

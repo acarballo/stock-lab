@@ -107,6 +107,7 @@ export interface ForexPair {
 
 export interface PositionSummary {
   symbol: string;
+  name: string | null;
   buys: number;
   sells: number;
   totalShares: number;
@@ -173,6 +174,7 @@ export interface DividendReceived {
 
 export interface DividendReceivedSummary {
   symbol: string;
+  name: string | null;
   totalNetEur: number;
   totalWithheld: number;
   byYear: {

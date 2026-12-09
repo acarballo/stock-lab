@@ -100,7 +100,7 @@ export async function positionRoutes(app: FastifyInstance) {
       const [symbolRows, quoteMax, dividendGroups] = await Promise.all([
         prisma.symbol.findMany({
           where: { symbol: { in: symbolCodes } },
-          select: { symbol: true, currency: true },
+          select: { symbol: true, name: true, currency: true },
         }),
         prisma.stock.groupBy({
           by: ["symbol"],
@@ -139,6 +139,7 @@ export async function positionRoutes(app: FastifyInstance) {
       ]);
 
       const currencyBySymbol = new Map(symbolRows.map((s) => [s.symbol, s.currency ?? "USD"]));
+      const nameBySymbol = new Map(symbolRows.map((s) => [s.symbol, s.name]));
       const quoteBySymbol = new Map(latestQuotes.map((q) => [q.symbol, q]));
       const dividendsBySymbol = new Map(dividendGroups.map((d) => [d.symbol, d]));
       const lastDividendBySymbol = new Map(lastDividendRows.map((d) => [d.symbol, d]));
@@ -191,6 +192,7 @@ export async function positionRoutes(app: FastifyInstance) {
 
         return {
           symbol: g.symbol,
+          name: nameBySymbol.get(g.symbol) ?? null,
           buys: g.buys,
           sells: g.sells,
           totalShares: Math.round(g.totalShares * 10000) / 10000,

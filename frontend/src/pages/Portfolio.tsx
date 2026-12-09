@@ -122,7 +122,17 @@ export function Portfolio() {
                   <td className="px-4 py-3 text-gray-500 text-xs">
                     {expanded === p.symbol ? "▼" : "▶"}
                   </td>
-                  <td className="px-4 py-3 font-bold text-indigo-400">{p.symbol}</td>
+                  <td className="px-4 py-3">
+                    <div className="font-bold text-indigo-400">{p.symbol}</div>
+                    {p.name && (
+                      <div
+                        className="max-w-[180px] truncate text-xs font-normal text-gray-500"
+                        title={p.name}
+                      >
+                        {p.name}
+                      </div>
+                    )}
+                  </td>
                   <td className="px-4 py-3 text-right text-gray-300">{p.totalShares}</td>
 
                   {/* Badges compras/ventas */}
