@@ -44,8 +44,13 @@ export function Navbar() {
       className="bg-gray-900 border-b border-gray-700"
     >
       <div className="mx-auto flex max-w-screen-xl items-center gap-8 px-6 py-3">
-        <Link to="/" onClick={closeMobile} className="text-white font-bold text-lg tracking-tight">
-          📈 Stock Lab
+        <Link
+          to="/"
+          onClick={closeMobile}
+          className="flex items-center gap-2 text-white font-bold text-lg tracking-tight"
+        >
+          <img src="/logo-dark.png" alt="" className="h-9 w-9 object-contain" aria-hidden="true" />
+          Stock Lab
         </Link>
 
         <div className="hidden items-center gap-1 md:flex">
