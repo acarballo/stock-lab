@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { apiClient, getApiErrorMessage } from "../lib/api";
-import type { SymbolSummary } from "../lib/api";
+import type { Position, SymbolSummary } from "../lib/api";
 
 interface PositionFormProps {
+  position?: Position | null;
   onSuccess: () => void;
   onCancel: () => void;
 }
@@ -10,7 +11,7 @@ interface PositionFormProps {
 const initialForm = {
   symbol: "",
   type: "BUY" as "BUY" | "SELL",
-  purchaseDate: new Date().toISOString().split("T")[0],
+  purchaseDate: "",
   shares: "",
   pricePerShare: "",
   amountEur: "",
@@ -18,8 +19,28 @@ const initialForm = {
   notes: "",
 };
 
-export function PositionForm({ onSuccess, onCancel }: PositionFormProps) {
-  const [form, setForm] = useState(initialForm);
+function buildInitialForm(position?: Position | null) {
+  if (!position) {
+    return {
+      ...initialForm,
+      purchaseDate: new Date().toISOString().split("T")[0],
+    };
+  }
+
+  return {
+    symbol: position.symbol,
+    type: position.type,
+    purchaseDate: position.purchaseDate.slice(0, 10),
+    shares: String(position.shares),
+    pricePerShare: String(position.pricePerShare),
+    amountEur: String(position.amountEur),
+    operationCost: String(position.operationCost),
+    notes: position.notes ?? "",
+  };
+}
+
+export function PositionForm({ position, onSuccess, onCancel }: PositionFormProps) {
+  const [form, setForm] = useState(() => buildInitialForm(position));
   const [symbols, setSymbols] = useState<SymbolSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +64,7 @@ export function PositionForm({ onSuccess, onCancel }: PositionFormProps) {
     setLoading(true);
 
     try {
-      await apiClient.addPosition({
+      const payload = {
         symbol: form.symbol,
         type: form.type,
         purchaseDate: form.purchaseDate,
@@ -52,10 +73,22 @@ export function PositionForm({ onSuccess, onCancel }: PositionFormProps) {
         amountEur: Number(form.amountEur),
         operationCost: Number(form.operationCost),
         notes: form.notes || undefined,
-      });
+      };
+
+      if (position) {
+        await apiClient.updatePosition(position.id, payload);
+      } else {
+        await apiClient.addPosition(payload);
+      }
+
       onSuccess();
     } catch (err) {
-      setError(getApiErrorMessage(err, "Error al registrar la operación"));
+      setError(
+        getApiErrorMessage(
+          err,
+          position ? "Error al guardar la operación" : "Error al registrar la operación",
+        ),
+      );
     } finally {
       setLoading(false);
     }
@@ -70,7 +103,9 @@ export function PositionForm({ onSuccess, onCancel }: PositionFormProps) {
       <div className="bg-gray-900 rounded-2xl border border-gray-700 w-full max-w-lg">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-700">
-          <h2 className="text-white font-bold text-lg">Registrar operación</h2>
+          <h2 className="text-white font-bold text-lg">
+            {position ? "Editar operación" : "Registrar operación"}
+          </h2>
           <button
             onClick={onCancel}
             className="text-gray-400 hover:text-white transition-colors text-xl leading-none"
@@ -112,6 +147,9 @@ export function PositionForm({ onSuccess, onCancel }: PositionFormProps) {
                 className={inputClass}
               >
                 <option value="">Seleccionar...</option>
+                {form.symbol && !symbols.some((s) => s.symbol === form.symbol) && (
+                  <option value={form.symbol}>{form.symbol}</option>
+                )}
                 {symbols.map((s) => (
                   <option key={s.symbol} value={s.symbol}>
                     {s.symbol} — {s.name ?? ""}
@@ -236,9 +274,11 @@ export function PositionForm({ onSuccess, onCancel }: PositionFormProps) {
             >
               {loading
                 ? "Guardando..."
-                : form.type === "BUY"
-                  ? "Registrar compra"
-                  : "Registrar venta"}
+                : position
+                  ? "Guardar cambios"
+                  : form.type === "BUY"
+                    ? "Registrar compra"
+                    : "Registrar venta"}
             </button>
           </div>
         </form>

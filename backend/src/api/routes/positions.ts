@@ -15,6 +15,64 @@ interface GroupedPosition {
   sells: number;
 }
 
+interface PositionBody {
+  symbol: string;
+  type: PositionType;
+  purchaseDate: string;
+  shares: number;
+  pricePerShare: number;
+  amountEur: number;
+  operationCost: number;
+  notes?: string;
+}
+
+const positionBodySchema = {
+  type: "object",
+  required: [
+    "symbol",
+    "type",
+    "purchaseDate",
+    "shares",
+    "pricePerShare",
+    "amountEur",
+    "operationCost",
+  ],
+  properties: {
+    symbol: {
+      type: "string",
+      minLength: 1,
+      maxLength: 10,
+      description: "Código del símbolo (ej: AAPL)",
+    },
+    type: { type: "string", enum: ["BUY", "SELL"], description: "Tipo de operación" },
+    purchaseDate: {
+      type: "string",
+      format: "date",
+      description: "Fecha de la operación (YYYY-MM-DD)",
+    },
+    shares: { type: "number", exclusiveMinimum: 0, description: "Número de títulos" },
+    pricePerShare: {
+      type: "number",
+      minimum: 0,
+      description: "Precio por acción en EUR",
+    },
+    amountEur: { type: "number", minimum: 0, description: "Importe total en EUR" },
+    operationCost: {
+      type: "number",
+      minimum: 0,
+      description: "Coste de la operación en EUR",
+    },
+    notes: { type: "string", maxLength: 500, description: "Notas opcionales" },
+  },
+} as const;
+
+function signedShares(rows: { type: string; shares: unknown }[]): number {
+  return rows.reduce(
+    (total, row) => (row.type === "BUY" ? total + Number(row.shares) : total - Number(row.shares)),
+    0,
+  );
+}
+
 export async function positionRoutes(app: FastifyInstance) {
   // GET /positions
   app.get(
@@ -266,63 +324,16 @@ export async function positionRoutes(app: FastifyInstance) {
       schema: {
         summary: "Registrar una compra o venta de acciones",
         tags: ["Positions"],
-        body: {
-          type: "object",
-          required: [
-            "symbol",
-            "type",
-            "purchaseDate",
-            "shares",
-            "pricePerShare",
-            "amountEur",
-            "operationCost",
-          ],
-          properties: {
-            symbol: {
-              type: "string",
-              minLength: 1,
-              maxLength: 10,
-              description: "Código del símbolo (ej: AAPL)",
-            },
-            type: { type: "string", enum: ["BUY", "SELL"], description: "Tipo de operación" },
-            purchaseDate: {
-              type: "string",
-              format: "date",
-              description: "Fecha de la operación (YYYY-MM-DD)",
-            },
-            shares: { type: "number", exclusiveMinimum: 0, description: "Número de títulos" },
-            pricePerShare: {
-              type: "number",
-              minimum: 0,
-              description: "Precio por acción en EUR",
-            },
-            amountEur: { type: "number", minimum: 0, description: "Importe total en EUR" },
-            operationCost: {
-              type: "number",
-              minimum: 0,
-              description: "Coste de la operación en EUR",
-            },
-            notes: { type: "string", maxLength: 500, description: "Notas opcionales" },
-          },
-        },
+        body: positionBodySchema,
         response: {
-          201: { type: "object" },
+          201: { type: "object", additionalProperties: true },
           404: { type: "object", properties: { error: { type: "string" } } },
           400: { type: "object", properties: { error: { type: "string" } } },
         },
       },
     },
     async (req, reply) => {
-      const body = req.body as {
-        symbol: string;
-        type: PositionType;
-        purchaseDate: string;
-        shares: number;
-        pricePerShare: number;
-        amountEur: number;
-        operationCost: number;
-        notes?: string;
-      };
+      const body = req.body as PositionBody;
 
       const upper = body.symbol.toUpperCase().trim();
 
@@ -367,6 +378,90 @@ export async function positionRoutes(app: FastifyInstance) {
       });
 
       return reply.status(201).send(mapPosition(position));
+    },
+  );
+
+  // PUT /positions/:id
+  app.put(
+    "/:id",
+    {
+      schema: {
+        summary: "Editar una compra o venta",
+        tags: ["Positions"],
+        params: {
+          type: "object",
+          properties: { id: { type: "number" } },
+          required: ["id"],
+        },
+        body: positionBodySchema,
+        response: {
+          200: { type: "object", additionalProperties: true },
+          404: { type: "object", properties: { error: { type: "string" } } },
+          400: { type: "object", properties: { error: { type: "string" } } },
+        },
+      },
+    },
+    async (req, reply) => {
+      const { id } = req.params as { id: number };
+      const body = req.body as PositionBody;
+      const positionId = Number(id);
+
+      const existing = await prisma.position.findUnique({ where: { id: positionId } });
+      if (!existing) {
+        return reply.status(404).send({ error: `Operación ${positionId} no encontrada` });
+      }
+
+      const upper = body.symbol.toUpperCase().trim();
+      const symbolExists = await prisma.symbol.findUnique({ where: { symbol: upper } });
+      if (!symbolExists) {
+        return reply.status(404).send({
+          error: `El símbolo ${upper} no existe. Añádelo primero con POST /symbols`,
+        });
+      }
+
+      const previousSymbol = existing.symbol;
+
+      if (upper !== previousSymbol) {
+        const oldRows = await prisma.position.findMany({
+          where: { symbol: previousSymbol, id: { not: positionId } },
+        });
+        const remainingOld = signedShares(oldRows);
+
+        if (remainingOld < 0) {
+          return reply.status(400).send({
+            error: `No puedes mover esta operación: ${previousSymbol} quedaría con acciones negativas`,
+          });
+        }
+      }
+
+      const otherRows = await prisma.position.findMany({
+        where: { symbol: upper, id: { not: positionId } },
+      });
+      const remainingNew = signedShares(otherRows);
+      const newTotal =
+        body.type === "BUY" ? remainingNew + body.shares : remainingNew - body.shares;
+
+      if (newTotal < 0) {
+        return reply.status(400).send({
+          error: `No tienes suficientes acciones. ${upper} quedaría con ${newTotal} títulos`,
+        });
+      }
+
+      const position = await prisma.position.update({
+        where: { id: positionId },
+        data: {
+          symbol: upper,
+          type: body.type,
+          purchaseDate: new Date(body.purchaseDate),
+          shares: body.shares,
+          pricePerShare: body.pricePerShare,
+          amountEur: body.amountEur,
+          operationCost: body.operationCost,
+          notes: body.notes ?? null,
+        },
+      });
+
+      return mapPosition(position);
     },
   );
 

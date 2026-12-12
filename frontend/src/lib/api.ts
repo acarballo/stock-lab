@@ -316,6 +316,8 @@ export const apiClient = {
     api.get<SymbolSearchResult[]>("/symbols/search", { params: { q } }).then((r) => r.data),
   getPortfolio: () => api.get<PositionSummary[]>("/positions/summary").then((r) => r.data),
   addPosition: (data: NewPosition) => api.post("/positions", data).then((r) => r.data),
+  updatePosition: (id: number, data: NewPosition) =>
+    api.put<Position>(`/positions/${id}`, data).then((r) => r.data),
   getPositions: (symbol: string) => api.get<Position[]>(`/positions/${symbol}`).then((r) => r.data),
   deletePosition: (id: number) => api.delete(`/positions/${id}`).then((r) => r.data),
   getDividendsReceived: (symbol?: string) =>

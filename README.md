@@ -213,6 +213,7 @@ La API está disponible en `http://localhost:3000` y documentada con Swagger UI 
 | `GET`  | `/forex/:base/:quote` | Historial de tipo de cambio            |
 | `GET`  | `/positions`          | Lista todas las operaciones de cartera |
 | `POST` | `/positions`          | Registrar una compra o venta           |
+| `PUT`  | `/positions/:id`      | Editar una compra o venta              |
 | `GET`  | `/positions/summary`  | Resumen de cartera con P&L             |
 | `GET`  | `/dashboard`          | Vista general de todos los símbolos    |
 

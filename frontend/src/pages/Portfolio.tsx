@@ -212,7 +212,7 @@ export function Portfolio() {
                 </tr>
 
                 {/* Fila de detalle expandible */}
-                {expanded === p.symbol && <PositionDetail symbol={p.symbol} onDeleted={reload} />}
+                {expanded === p.symbol && <PositionDetail symbol={p.symbol} onChanged={reload} />}
               </Fragment>
             ))}
           </tbody>

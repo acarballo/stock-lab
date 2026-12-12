@@ -1,17 +1,19 @@
 import { useEffect, useState } from "react";
 import { apiClient } from "../lib/api";
 import type { Position } from "../lib/api";
+import { PositionForm } from "./PositionForm";
 
 interface PositionDetailProps {
   symbol: string;
-  onDeleted: () => void;
+  onChanged: () => void;
 }
 
-export function PositionDetail({ symbol, onDeleted }: PositionDetailProps) {
+export function PositionDetail({ symbol, onChanged }: PositionDetailProps) {
   const [positions, setPositions] = useState<Position[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
+  const [editing, setEditing] = useState<Position | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   function reload() {
@@ -44,7 +46,7 @@ export function PositionDetail({ symbol, onDeleted }: PositionDetailProps) {
     try {
       await apiClient.deletePosition(id);
       reload();
-      onDeleted();
+      onChanged();
     } finally {
       setDeleting(null);
     }
@@ -103,19 +105,39 @@ export function PositionDetail({ symbol, onDeleted }: PositionDetailProps) {
                   <td className="py-1.5 text-right text-gray-300">€{p.operationCost.toFixed(2)}</td>
                   <td className="py-1.5 text-gray-500 max-w-xs truncate">{p.notes ?? "—"}</td>
                   <td className="py-1.5 text-right">
-                    <button
-                      onClick={() => handleDelete(p.id)}
-                      disabled={deleting === p.id}
-                      className="text-gray-600 hover:text-red-400 transition-colors disabled:opacity-50 text-xs"
-                    >
-                      {deleting === p.id ? "..." : "✕"}
-                    </button>
+                    <div className="flex items-center justify-end gap-3">
+                      <button
+                        onClick={() => setEditing(p)}
+                        className="text-indigo-400 hover:text-indigo-300 transition-colors text-xs"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        onClick={() => handleDelete(p.id)}
+                        disabled={deleting === p.id}
+                        className="text-gray-600 hover:text-red-400 transition-colors disabled:opacity-50 text-xs"
+                      >
+                        {deleting === p.id ? "..." : "✕"}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+
+        {editing && (
+          <PositionForm
+            position={editing}
+            onSuccess={() => {
+              setEditing(null);
+              reload();
+              onChanged();
+            }}
+            onCancel={() => setEditing(null)}
+          />
+        )}
       </td>
     </tr>
   );
