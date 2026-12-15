@@ -5,8 +5,8 @@
 # Uso rápido (en el host Proxmox, como root):
 #   bash -c "$(curl -fsSL https://raw.githubusercontent.com/acarballo/stock-lab/main/deploy/proxmox/stock-lab.sh)"
 #
-# Modos (STOCK_LAB_MODE): interactive (por defecto), default, advanced,
-# noninteractive.
+# Modos (STOCK_LAB_MODE): interactive (por defecto), default, external,
+# advanced, noninteractive.
 #
 # Variables opcionales:
 #   CTID=200 CT_HOSTNAME=stock-lab CT_CORES=2 CT_RAM=2048 CT_DISK=8 \
@@ -18,6 +18,12 @@
 #   ROOT_PASSWORD=...                              # contraseña root del CT
 #   REPO_SLUG=usuario/repo REPO_REF=main           # fork/rama
 #
+# Base de datos:
+#   DB_MODE=local|external
+#   DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD
+#   DATABASE_URL=...        # override avanzado
+#   STOCK_LAB_ENV_FILE=...  # fichero .env en el host Proxmox
+#
 set -euo pipefail
 
 APP="Stock Lab"
@@ -25,6 +31,24 @@ APP_DIR="/opt/stock-lab"
 
 REPO_URL="${STOCK_LAB_REPO_URL:-${REPO_URL:-https://github.com/${REPO_SLUG:-acarballo/stock-lab}.git}}"
 REPO_REF="${REPO_REF:-main}"
+
+DB_MODE="${DB_MODE:-}"
+DB_HOST="${DB_HOST:-}"
+DB_PORT="${DB_PORT:-3306}"
+DB_NAME="${DB_NAME:-stock_lab}"
+DB_USER="${DB_USER:-stocklab}"
+DB_PASSWORD="${DB_PASSWORD:-}"
+DATABASE_URL="${DATABASE_URL:-}"
+STOCK_LAB_ENV_FILE="${STOCK_LAB_ENV_FILE:-}"
+APP_ENV_FILE=""
+
+if [[ -z "$DB_MODE" ]]; then
+  if [[ -n "$STOCK_LAB_ENV_FILE" || -n "$DATABASE_URL" || -n "$DB_HOST" || -n "$DB_PASSWORD" ]]; then
+    DB_MODE="external"
+  else
+    DB_MODE="local"
+  fi
+fi
 
 CTID="${CTID:-}"
 CT_HOSTNAME="${CT_HOSTNAME:-stock-lab}"
@@ -46,6 +70,7 @@ STEP=0
 TOTAL_STEPS=6
 CURRENT_STEP=""
 STORAGE_CHOICE=""
+TMP_FILES=()
 
 if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
   C_RESET=$'\033[0m'
@@ -94,6 +119,14 @@ on_error() {
 
 trap on_error ERR
 
+cleanup_tmp() {
+  local file
+  for file in "${TMP_FILES[@]}"; do
+    rm -f "$file"
+  done
+}
+trap cleanup_tmp EXIT
+
 if [[ "${EUID}" -ne 0 ]]; then
   msg_error "Ejecuta este script como root en el host Proxmox."
   exit 1
@@ -125,15 +158,15 @@ if [[ -z "$REPO_URL" ]]; then
 fi
 
 case "$MODE" in
-  interactive | default | advanced | noninteractive) ;;
+  interactive | default | advanced | external | noninteractive) ;;
   *)
-    msg_error "STOCK_LAB_MODE no válido: ${MODE}. Usa interactive, default, advanced o noninteractive."
+    msg_error "STOCK_LAB_MODE no válido: ${MODE}. Usa interactive, default, external, advanced o noninteractive."
     exit 1
     ;;
 esac
 
 if [[ ! -t 0 || ! -t 1 ]]; then
-  if [[ "$MODE" != "noninteractive" ]]; then
+  if [[ "$MODE" != "noninteractive" && "$MODE" != "external" ]]; then
     msg_warn "No hay terminal interactiva; se usan los valores por defecto."
     MODE="noninteractive"
   fi
@@ -176,9 +209,10 @@ choose_mode() {
     choice="$(wt --title "Instalación de ${APP}" \
       --ok-button "Seleccionar" --cancel-button "Salir" \
       --menu "\nElige cómo quieres instalar ${APP}:\n" \
-      20 72 6 \
+      22 78 7 \
       "default" "Instalación recomendada (Debian ${DEBIAN_MAJOR}, 2 CPU, 2 GB RAM, 8 GB)" \
-      "advanced" "Configuración avanzada (recursos, storage, red y repositorio)" \
+      "external" "Conectar a una base de datos externa (sin MariaDB local)" \
+      "advanced" "Configuración avanzada (recursos, storage, red, repositorio y BD)" \
       "exit" "Salir" \
       3>&1 1>&2 2>&3)" || exit 0
     MODE="$choice"
@@ -187,14 +221,16 @@ choose_mode() {
 
   printf '%s\n' "Opciones de instalación:" \
     "  1) Instalación recomendada" \
-    "  2) Configuración avanzada" \
-    "  3) Salir"
-  read -r -p "Selecciona [1-3]: " choice
+    "  2) Base de datos externa (sin MariaDB local)" \
+    "  3) Configuración avanzada" \
+    "  4) Salir"
+  read -r -p "Selecciona [1-4]: " choice
 
   case "$choice" in
     1) MODE="default" ;;
-    2) MODE="advanced" ;;
-    3 | "") exit 0 ;;
+    2) MODE="external" ;;
+    3) MODE="advanced" ;;
+    4 | "") exit 0 ;;
     *)
       msg_error "Opción no válida."
       exit 1
@@ -274,7 +310,161 @@ choose_storage() {
   fi
 }
 
+choose_db_mode() {
+  local choice
+
+  if ((HAS_WHIPTAIL)); then
+    choice="$(wt --title "Base de datos" \
+      --ok-button "Seleccionar" --cancel-button "Volver" \
+      --default-item "$DB_MODE" \
+      --menu "\n¿Dónde quieres guardar los datos de ${APP}?\n" 16 76 3 \
+      "local" "Instalar MariaDB dentro del contenedor (recomendado)" \
+      "external" "Usar una base de datos MySQL/MariaDB externa" \
+      3>&1 1>&2 2>&3)" || return 0
+  else
+    printf '%s\n' "Base de datos:" \
+      "  1) MariaDB local en el contenedor (recomendado)" \
+      "  2) Base de datos externa"
+    read -r -p "Selecciona [1-2] (${DB_MODE}): " choice
+    case "$choice" in
+      1) choice="local" ;;
+      2) choice="external" ;;
+      *) return 0 ;;
+    esac
+  fi
+
+  DB_MODE="$choice"
+  if [[ "$DB_MODE" == "external" ]]; then
+    configure_external_db
+  fi
+}
+
+configure_external_db() {
+  DB_MODE="external"
+
+  if [[ -n "$STOCK_LAB_ENV_FILE" || -n "$DATABASE_URL" ]]; then
+    return 0
+  fi
+  if [[ -n "$DB_HOST" && -n "$DB_NAME" && -n "$DB_USER" && -n "$DB_PASSWORD" ]]; then
+    return 0
+  fi
+
+  if [[ "$MODE" == "noninteractive" || ! -t 0 ]]; then
+    msg_error "DB_MODE=external requiere DATABASE_URL, STOCK_LAB_ENV_FILE o DB_HOST/DB_PASSWORD."
+    exit 1
+  fi
+
+  if ((HAS_WHIPTAIL)); then
+    DB_HOST="$(wt --title "Base de datos externa" \
+      --inputbox "\nHost MySQL/MariaDB:" 10 68 "$DB_HOST" 3>&1 1>&2 2>&3)" || exit 0
+    DB_PORT="$(wt --title "Base de datos externa" \
+      --inputbox "\nPuerto:" 10 68 "$DB_PORT" 3>&1 1>&2 2>&3)" || exit 0
+    DB_NAME="$(wt --title "Base de datos externa" \
+      --inputbox "\nNombre de la base de datos:" 10 68 "$DB_NAME" 3>&1 1>&2 2>&3)" || exit 0
+    DB_USER="$(wt --title "Base de datos externa" \
+      --inputbox "\nUsuario:" 10 68 "$DB_USER" 3>&1 1>&2 2>&3)" || exit 0
+    DB_PASSWORD="$(wt --title "Base de datos externa" \
+      --passwordbox "\nContraseña del usuario:" 10 68 3>&1 1>&2 2>&3)" || exit 0
+  else
+    local value
+    read -r -p "Host de la base de datos: " value; DB_HOST="${value:-$DB_HOST}"
+    read -r -p "Puerto [${DB_PORT}]: " value; DB_PORT="${value:-$DB_PORT}"
+    read -r -p "Base de datos [${DB_NAME}]: " value; DB_NAME="${value:-$DB_NAME}"
+    read -r -p "Usuario [${DB_USER}]: " value; DB_USER="${value:-$DB_USER}"
+    read -r -s -p "Contraseña: " DB_PASSWORD
+    printf '\n'
+  fi
+}
+
+validate_db_config() {
+  if [[ "$DB_MODE" != "local" && "$DB_MODE" != "external" ]]; then
+    msg_error "DB_MODE no válido: ${DB_MODE}. Usa local o external."
+    exit 1
+  fi
+
+  if [[ "$DB_MODE" == "local" ]]; then
+    return 0
+  fi
+
+  if [[ -n "$STOCK_LAB_ENV_FILE" ]]; then
+    if [[ ! -f "$STOCK_LAB_ENV_FILE" || ! -r "$STOCK_LAB_ENV_FILE" ]]; then
+      msg_error "STOCK_LAB_ENV_FILE no existe o no se puede leer: ${STOCK_LAB_ENV_FILE}"
+      exit 1
+    fi
+    if ! grep -qE '^[[:space:]]*DATABASE_URL=.+' "$STOCK_LAB_ENV_FILE"; then
+      msg_error "El fichero ${STOCK_LAB_ENV_FILE} no contiene DATABASE_URL."
+      exit 1
+    fi
+    return 0
+  fi
+
+  if [[ -n "$DATABASE_URL" ]]; then
+    return 0
+  fi
+
+  if [[ -z "$DB_HOST" || -z "$DB_NAME" || -z "$DB_USER" || -z "$DB_PASSWORD" ]]; then
+    msg_error "Para DB_MODE=external indica STOCK_LAB_ENV_FILE, DATABASE_URL o DB_HOST/DB_NAME/DB_USER/DB_PASSWORD."
+    exit 1
+  fi
+  if ! [[ "$DB_PORT" =~ ^[0-9]+$ ]] || ((DB_PORT < 1 || DB_PORT > 65535)); then
+    msg_error "DB_PORT no válido: ${DB_PORT}"
+    exit 1
+  fi
+  if ! [[ "$DB_HOST" =~ ^[A-Za-z0-9_.:-]+$ ]]; then
+    msg_error "DB_HOST no válido: ${DB_HOST}"
+    exit 1
+  fi
+  if ! [[ "$DB_NAME" =~ ^[A-Za-z0-9_.-]+$ ]]; then
+    msg_error "DB_NAME no válido: ${DB_NAME}"
+    exit 1
+  fi
+  if ! [[ "$DB_USER" =~ ^[A-Za-z0-9_.-]+$ ]]; then
+    msg_error "DB_USER no válido: ${DB_USER}"
+    exit 1
+  fi
+}
+
+db_summary() {
+  if [[ "$DB_MODE" == "local" ]]; then
+    printf 'MariaDB local en el contenedor'
+  elif [[ -n "$STOCK_LAB_ENV_FILE" ]]; then
+    printf 'Externa (fichero %s)' "$STOCK_LAB_ENV_FILE"
+  elif [[ -n "$DATABASE_URL" ]]; then
+    printf 'Externa (DATABASE_URL)'
+  else
+    printf 'Externa (%s:%s/%s)' "$DB_HOST" "$DB_PORT" "$DB_NAME"
+  fi
+}
+
+push_app_env_file() {
+  pct push "$CTID" "$STOCK_LAB_ENV_FILE" "/root/stock-lab.env" --perms 600
+  APP_ENV_FILE="/root/stock-lab.env"
+  msg_ok "Fichero de entorno enviado al contenedor."
+}
+
+push_install_env() {
+  local destination="$1"
+  local staged="/tmp/stock-lab-install.$$"
+  TMP_FILES+=("$staged")
+
+  : > "$staged"
+  chmod 600 "$staged"
+  {
+    printf 'DB_MODE=%q\n' "$DB_MODE"
+    printf 'DB_HOST=%q\n' "$DB_HOST"
+    printf 'DB_PORT=%q\n' "$DB_PORT"
+    printf 'DB_NAME=%q\n' "$DB_NAME"
+    printf 'DB_USER=%q\n' "$DB_USER"
+    printf 'DB_PASSWORD=%q\n' "$DB_PASSWORD"
+    printf 'DATABASE_URL=%q\n' "$DATABASE_URL"
+    printf 'APP_ENV_FILE=%q\n' "$APP_ENV_FILE"
+  } > "$staged"
+
+  pct push "$CTID" "$staged" "$destination" --perms 600
+}
+
 advanced_settings() {
+  choose_db_mode
   choose_debian
   choose_storage rootdir "$CT_STORAGE" "Storage del contenedor"
   CT_STORAGE="$STORAGE_CHOICE"
@@ -411,6 +601,7 @@ Recursos:       ${CT_CORES} CPU · ${CT_RAM} MB RAM · ${CT_DISK} GB disco
 Storage:        ${CT_STORAGE} (contenedor) · ${CT_TEMPLATE_STORAGE} (plantillas)
 Red:            ${CT_BRIDGE} · ${network}
 Repositorio:    ${REPO_URL} (${REPO_REF})
+Base de datos:  $(db_summary)
 EOF
 }
 
@@ -418,7 +609,7 @@ confirm_install() {
   printf '\n%sResumen de instalación%s\n' "$C_BOLD" "$C_RESET"
   summary
 
-  if [[ "$MODE" == "noninteractive" ]]; then
+  if [[ "$MODE" == "noninteractive" || ! -t 0 ]]; then
     return 0
   fi
 
@@ -454,8 +645,17 @@ if [[ "$MODE" == "exit" ]]; then
   exit 0
 fi
 
+if [[ "$MODE" == "external" ]]; then
+  configure_external_db
+  MODE="default"
+fi
+
 if [[ "$MODE" == "advanced" ]]; then
   advanced_settings
+fi
+
+if [[ "$DB_MODE" == "external" ]]; then
+  configure_external_db
 fi
 
 if [[ -z "$TEMPLATE_PATTERN" ]]; then
@@ -463,6 +663,7 @@ if [[ -z "$TEMPLATE_PATTERN" ]]; then
 fi
 
 validate_config
+validate_db_config
 confirm_install
 
 step "Preparando plantilla ${TEMPLATE_PATTERN} (${HOST_ARCH})"
@@ -534,8 +735,16 @@ pct exec "$CTID" -- git clone --depth 1 --branch "$REPO_REF" "$REPO_URL" "$APP_D
 msg_ok "Repositorio clonado en ${APP_DIR}."
 
 step "Ejecutando instalador de ${APP}"
+if [[ "$DB_MODE" == "external" && -n "$STOCK_LAB_ENV_FILE" ]]; then
+  push_app_env_file
+fi
+push_install_env "/root/stock-lab-install.env"
+
 if ! pct exec "$CTID" -- env SKIP_GIT=1 REPO_URL="$REPO_URL" BRANCH="$REPO_REF" \
+  INSTALL_ENV_FILE=/root/stock-lab-install.env \
   bash "${APP_DIR}/deploy/install.sh"; then
+  pct exec "$CTID" -- rm -f /root/stock-lab-install.env /root/stock-lab.env \
+    >/dev/null 2>&1 || true
   printf '\nLa instalación falló. Logs del servicio:\n'
   pct exec "$CTID" -- journalctl -u stock-lab-api --no-pager -n 40 || true
   msg_error "Revisa el CT ${CTID} y vuelve a ejecutar el instalador si es necesario."
@@ -552,6 +761,7 @@ cat <<EOF
   Health:    http://${CONTAINER_IP}/health
   Swagger:   http://${CONTAINER_IP}/docs
   Config:    ${APP_DIR}/backend/.env
+  BD:        $(db_summary)
   Root:      ${ROOT_PASSWORD}
   Logs:      pct exec ${CTID} -- journalctl -u stock-lab-api -f
   Update:    pct exec ${CTID} -- stock-lab-update

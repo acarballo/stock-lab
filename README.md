@@ -357,9 +357,10 @@ Instalación interactiva, desde el host Proxmox:
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/acarballo/stock-lab/main/deploy/proxmox/stock-lab.sh)"
 ```
 
-El menú permite elegir instalación recomendada o avanzada: versión de Debian,
-storage del contenedor y de plantillas, CTID, hostname, CPU, RAM, disco, bridge,
-repositorio y red (DHCP o IP estática).
+El menú permite elegir instalación recomendada, conectar a una base de datos
+externa o configuración avanzada: versión de Debian, storage del contenedor y
+de plantillas, CTID, hostname, CPU, RAM, disco, bridge, repositorio, red (DHCP o
+IP estática) y modo de base de datos.
 
 Para automatizar sin preguntas:
 
@@ -378,11 +379,24 @@ CT_IP=192.168.1.50/24 CT_GATEWAY=192.168.1.1 \
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/acarballo/stock-lab/main/deploy/proxmox/stock-lab.sh)"
 ```
 
+Con una base de datos externa ya creada:
+
+```bash
+STOCK_LAB_MODE=noninteractive DB_MODE=external \
+DB_HOST=db.example.com DB_PORT=3306 DB_NAME=stock_lab \
+DB_USER=stocklab DB_PASSWORD='...' \
+CTID=200 CT_HOSTNAME=stock-lab CT_IP=dhcp \
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/acarballo/stock-lab/main/deploy/proxmox/stock-lab.sh)"
+```
+
+Para no pasar la contraseña por línea de comandos, usa un fichero `.env` del
+host Proxmox (ver [Base de datos externa](#base-de-datos-externa)).
+
 Variables principales:
 
 | Variable | Por defecto | Descripción |
 | --- | --- | --- |
-| `STOCK_LAB_MODE` | `interactive` | `interactive`, `default`, `advanced` o `noninteractive` |
+| `STOCK_LAB_MODE` | `interactive` | `interactive`, `default`, `external`, `advanced` o `noninteractive` |
 | `CTID` | siguiente libre | ID del contenedor |
 | `CT_HOSTNAME` | `stock-lab` | Hostname del CT |
 | `CT_CORES` / `CT_RAM` / `CT_DISK` | `2` / `2048` / `8` | CPU, RAM (MB) y disco (GB) |
@@ -394,6 +408,12 @@ Variables principales:
 | `DEBIAN_MAJOR` | `13` | `13` o `12` |
 | `ROOT_PASSWORD` | aleatoria | Contraseña root del CT |
 | `REPO_URL` / `REPO_REF` | repo oficial / `main` | Fork o rama alternativa |
+| `DB_MODE` | `local` | `local` (MariaDB en el CT) o `external` (se infiere si hay `DATABASE_URL`, `STOCK_LAB_ENV_FILE`, `DB_HOST` o `DB_PASSWORD`) |
+| `DB_HOST` / `DB_PORT` | vacío / `3306` | Servidor y puerto de la base externa |
+| `DB_NAME` / `DB_USER` | `stock_lab` / `stocklab` | Base de datos y usuario externos |
+| `DB_PASSWORD` | vacío | Contraseña del usuario externo |
+| `DATABASE_URL` | vacío | Override avanzado de la conexión |
+| `STOCK_LAB_ENV_FILE` | vacío | `.env` del host con `DATABASE_URL` |
 
 Se mantienen como alias los nombres antiguos `CORES`, `RAM`, `DISK`, `STORAGE`,
 `BRIDGE`, `TEMPLATE_STORAGE`, `IP` y `GATEWAY`.
@@ -401,12 +421,17 @@ Se mantienen como alias los nombres antiguos `CORES`, `RAM`, `DISK`, `STORAGE`,
 El script clona el repositorio dentro del CT (`/opt/stock-lab`) y ejecuta el
 instalador local para que código e instalador sean la misma versión. Deja:
 
-- Debian 13/12, Node.js 22, MariaDB y Nginx.
+- Debian 13/12, Node.js 22, MariaDB (solo en modo local) y Nginx.
 - Base de datos `stock_lab` con usuario propio y contraseña aleatoria en
-  `/opt/stock-lab/backend/.env` (permisos `600`).
+  `/opt/stock-lab/backend/.env` (permisos `600`), o la conexión externa
+  indicada por `DATABASE_URL`/`STOCK_LAB_ENV_FILE`.
 - Backend compilado como servicio systemd `stock-lab-api`.
 - Frontend compilado servido por Nginx, con `/api` redirigido a Fastify.
 - Comando `stock-lab-update` para actualizar.
+
+En modo externo el instalador no instala MariaDB; valida la configuración (y la
+conexión TCP si usas `DB_HOST`/`DB_PORT`), escribe el `.env` y aplica el esquema
+con `prisma db push`.
 
 Al terminar se muestra la IP, la contraseña root y las URLs:
 
@@ -416,6 +441,39 @@ Al terminar se muestra la IP, la contraseña root y las URLs:
 
 No hay TLS por defecto. Si se va a exponer fuera de la LAN, ponlo detrás de un
 proxy con HTTPS o accede por VPN.
+
+### Base de datos externa
+
+La base de datos y el usuario deben existir antes de instalar. El usuario
+necesita permisos para crear y modificar tablas (`CREATE`, `ALTER`, `INDEX`,
+`REFERENCES`, etc.), porque el instalador ejecuta `prisma db push`.
+
+Puedes indicar la conexión de tres formas:
+
+1. `STOCK_LAB_ENV_FILE=/ruta/stock-lab.env` (recomendado): fichero en el host
+   Proxmox con `DATABASE_URL` y, opcionalmente, el resto de variables.
+2. `DATABASE_URL="mysql://..."`.
+3. `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD`.
+
+Ejemplo de fichero:
+
+```dotenv
+DATABASE_URL="mysql://stocklab:contraseña@db.example.com:3306/stock_lab"
+FETCH_INTERVAL_MINUTES=15
+API_PORT=3000
+API_HOST=127.0.0.1
+```
+
+El script envía el fichero al CT, el instalador lo copia a
+`/opt/stock-lab/backend/.env` con permisos `600` y borra la copia temporal de
+`/root`. El instalador conserva `DATABASE_URL` y el resto de variables, pero
+normaliza `API_PORT` (3000 por defecto) y `API_HOST=127.0.0.1` para que encajen
+con Nginx y systemd.
+
+No hay campos de SSL en el menú. Si tu servidor lo exige, usa `DATABASE_URL`
+con los parámetros de tu proveedor; ten en cuenta que el adaptador MariaDB y la
+CLI de Prisma pueden esperar nombres distintos (`ssl=true` frente a
+`sslmode`/`sslaccept`), así que conviene probarlo en un CT de staging.
 
 ### Actualizar
 
@@ -437,8 +495,11 @@ bash /opt/stock-lab/deploy/update.sh
 
 ```bash
 pct exec <CTID> -- journalctl -u stock-lab-api -f
+# Solo si MariaDB es local:
 pct exec <CTID> -- mysqldump --single-transaction -uroot stock_lab > stock_lab.sql
 ```
+
+Si usas una base externa, haz el backup con las herramientas de ese servidor.
 
 ### Desinstalar
 
@@ -447,7 +508,13 @@ pct stop <CTID> && pct destroy <CTID>
 ```
 
 El instalador también se puede ejecutar manualmente como root en una VM o
-servidor Debian 13/12: `bash deploy/install.sh`.
+servidor Debian 13/12:
+
+```bash
+DB_MODE=local bash deploy/install.sh
+
+DB_MODE=external STOCK_LAB_ENV_FILE=/root/stock-lab.env bash deploy/install.sh
+```
 
 ---
 

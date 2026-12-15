@@ -89,6 +89,7 @@ run_as() {
   local home
   home="$(getent passwd "$APP_USER" 2>/dev/null | cut -d: -f6)"
   runuser -u "$APP_USER" -- env \
+    -u DATABASE_URL \
     HOME="${home:-$APP_DIR}" \
     NPM_CONFIG_UPDATE_NOTIFIER=false \
     NPM_CONFIG_FUND=false \
