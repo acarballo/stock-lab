@@ -1,6 +1,7 @@
 import { FastifyInstance } from "fastify";
 import { prisma } from "../../db/prismaClient";
 import type { DividendReceived, Prisma } from "../../generated/prisma/client.js";
+import { buildMonthlyDividendHistory, localToEur } from "../../services/dividendMonthly";
 
 interface YearSummary {
   year: number;
@@ -15,6 +16,85 @@ interface SymbolDividendSummary {
   totalWithheld: number;
   byYear: Record<number, YearSummary>;
 }
+
+interface DividendReceivedBody {
+  symbol: string;
+  paymentDate: string;
+  exDate: string;
+  shares: number;
+  currency: string;
+  grossPerShare: number;
+  grossAmountLocal: number;
+  withheldLocal: number;
+  exchangeRate: number;
+  withheldEur: number;
+  netAmountEur: number;
+  notes?: string;
+}
+
+const dividendReceivedBodySchema = {
+  type: "object",
+  required: [
+    "symbol",
+    "paymentDate",
+    "exDate",
+    "shares",
+    "currency",
+    "grossPerShare",
+    "grossAmountLocal",
+    "withheldLocal",
+    "exchangeRate",
+    "withheldEur",
+    "netAmountEur",
+  ],
+  properties: {
+    symbol: {
+      type: "string",
+      minLength: 1,
+      maxLength: 10,
+      description: "Símbolo (ej: AAPL)",
+    },
+    paymentDate: {
+      type: "string",
+      format: "date",
+      description: "Fecha de pago (YYYY-MM-DD)",
+    },
+    exDate: { type: "string", format: "date", description: "Fecha Ex-Date (YYYY-MM-DD)" },
+    shares: { type: "number", exclusiveMinimum: 0, description: "Nº de acciones" },
+    currency: {
+      type: "string",
+      pattern: "^[A-Za-z]{3}$",
+      description: "Divisa local (USD, GBP...)",
+    },
+    grossPerShare: {
+      type: "number",
+      minimum: 0,
+      description: "Rendimiento por acción en divisa local",
+    },
+    grossAmountLocal: {
+      type: "number",
+      minimum: 0,
+      description: "Total bruto en divisa local",
+    },
+    withheldLocal: {
+      type: "number",
+      minimum: 0,
+      description: "Retención origen en divisa local",
+    },
+    exchangeRate: {
+      type: "number",
+      exclusiveMinimum: 0,
+      description: "Cambio divisa local → EUR",
+    },
+    withheldEur: { type: "number", minimum: 0, description: "Retención destino en EUR" },
+    netAmountEur: {
+      type: "number",
+      minimum: 0,
+      description: "Cantidad ingresada en cuenta en EUR",
+    },
+    notes: { type: "string", maxLength: 500, description: "Notas opcionales" },
+  },
+} as const;
 
 export async function dividendsReceivedRoutes(app: FastifyInstance) {
   // GET /dividends-received
@@ -83,11 +163,12 @@ export async function dividendsReceivedRoutes(app: FastifyInstance) {
         }
 
         const exchangeRate = Number(r.exchangeRate);
-        bySymbol[symbol].totalNetEur += Number(r.netAmountEur);
-        bySymbol[symbol].totalWithheld +=
+        const withheldEur =
           Number(r.withheldEur) + localToEur(Number(r.withheldLocal), exchangeRate);
+        bySymbol[symbol].totalNetEur += Number(r.netAmountEur);
+        bySymbol[symbol].totalWithheld += withheldEur;
         bySymbol[symbol].byYear[year].netEur += Number(r.netAmountEur);
-        bySymbol[symbol].byYear[year].withheld += Number(r.withheldEur);
+        bySymbol[symbol].byYear[year].withheld += withheldEur;
         bySymbol[symbol].byYear[year].payments += 1;
       }
 
@@ -108,6 +189,31 @@ export async function dividendsReceivedRoutes(app: FastifyInstance) {
         totalWithheld: Math.round(s.totalWithheld * 100) / 100,
         byYear: Object.values(s.byYear).sort((a, b) => b.year - a.year),
       }));
+    },
+  );
+
+  // GET /dividends-received/monthly
+  app.get(
+    "/monthly",
+    {
+      schema: {
+        summary: "Evolución mensual de dividendos cobrados desde el primer dividendo",
+        tags: ["DividendsReceived"],
+      },
+    },
+    async () => {
+      const rows = await prisma.dividendReceived.findMany({
+        select: {
+          paymentDate: true,
+          grossAmountLocal: true,
+          withheldLocal: true,
+          exchangeRate: true,
+          withheldEur: true,
+          netAmountEur: true,
+        },
+      });
+
+      return buildMonthlyDividendHistory(rows, new Date());
     },
   );
 
@@ -148,90 +254,15 @@ export async function dividendsReceivedRoutes(app: FastifyInstance) {
       schema: {
         summary: "Registrar un dividendo cobrado",
         tags: ["DividendsReceived"],
-        body: {
-          type: "object",
-          required: [
-            "symbol",
-            "paymentDate",
-            "exDate",
-            "shares",
-            "currency",
-            "grossPerShare",
-            "grossAmountLocal",
-            "withheldLocal",
-            "exchangeRate",
-            "withheldEur",
-            "netAmountEur",
-          ],
-          properties: {
-            symbol: {
-              type: "string",
-              minLength: 1,
-              maxLength: 10,
-              description: "Símbolo (ej: AAPL)",
-            },
-            paymentDate: {
-              type: "string",
-              format: "date",
-              description: "Fecha de pago (YYYY-MM-DD)",
-            },
-            exDate: { type: "string", format: "date", description: "Fecha Ex-Date (YYYY-MM-DD)" },
-            shares: { type: "number", exclusiveMinimum: 0, description: "Nº de acciones" },
-            currency: {
-              type: "string",
-              pattern: "^[A-Za-z]{3}$",
-              description: "Divisa local (USD, GBP...)",
-            },
-            grossPerShare: {
-              type: "number",
-              minimum: 0,
-              description: "Rendimiento por acción en divisa local",
-            },
-            grossAmountLocal: {
-              type: "number",
-              minimum: 0,
-              description: "Total bruto en divisa local",
-            },
-            withheldLocal: {
-              type: "number",
-              minimum: 0,
-              description: "Retención origen en divisa local",
-            },
-            exchangeRate: {
-              type: "number",
-              exclusiveMinimum: 0,
-              description: "Cambio divisa local → EUR",
-            },
-            withheldEur: { type: "number", minimum: 0, description: "Retención destino en EUR" },
-            netAmountEur: {
-              type: "number",
-              minimum: 0,
-              description: "Cantidad ingresada en cuenta en EUR",
-            },
-            notes: { type: "string", maxLength: 500, description: "Notas opcionales" },
-          },
-        },
+        body: dividendReceivedBodySchema,
         response: {
-          201: { type: "object" },
+          201: { type: "object", additionalProperties: true },
           404: { type: "object", properties: { error: { type: "string" } } },
         },
       },
     },
     async (req, reply) => {
-      const body = req.body as {
-        symbol: string;
-        paymentDate: string;
-        exDate: string;
-        shares: number;
-        currency: string;
-        grossPerShare: number;
-        grossAmountLocal: number;
-        withheldLocal: number;
-        exchangeRate: number;
-        withheldEur: number;
-        netAmountEur: number;
-        notes?: string;
-      };
+      const body = req.body as DividendReceivedBody;
       const upper = body.symbol.toUpperCase().trim();
 
       const symbolExists = await prisma.symbol.findUnique({ where: { symbol: upper } });
@@ -259,6 +290,65 @@ export async function dividendsReceivedRoutes(app: FastifyInstance) {
       });
 
       return reply.status(201).send(mapRow(created));
+    },
+  );
+
+  // PUT /dividends-received/:id
+  app.put(
+    "/:id",
+    {
+      schema: {
+        summary: "Editar un dividendo cobrado",
+        tags: ["DividendsReceived"],
+        params: {
+          type: "object",
+          properties: { id: { type: "number" } },
+          required: ["id"],
+        },
+        body: dividendReceivedBodySchema,
+        response: {
+          200: { type: "object", additionalProperties: true },
+          404: { type: "object", properties: { error: { type: "string" } } },
+        },
+      },
+    },
+    async (req, reply) => {
+      const { id } = req.params as { id: number };
+      const body = req.body as DividendReceivedBody;
+      const dividendId = Number(id);
+
+      const existing = await prisma.dividendReceived.findUnique({ where: { id: dividendId } });
+      if (!existing) {
+        return reply.status(404).send({ error: `Dividendo ${dividendId} no encontrado` });
+      }
+
+      const upper = body.symbol.toUpperCase().trim();
+      const symbolExists = await prisma.symbol.findUnique({ where: { symbol: upper } });
+      if (!symbolExists) {
+        return reply.status(404).send({
+          error: `El símbolo ${upper} no existe`,
+        });
+      }
+
+      const updated = await prisma.dividendReceived.update({
+        where: { id: dividendId },
+        data: {
+          symbol: upper,
+          paymentDate: new Date(body.paymentDate),
+          exDate: new Date(body.exDate),
+          shares: body.shares,
+          currency: body.currency.toUpperCase(),
+          grossPerShare: body.grossPerShare,
+          grossAmountLocal: body.grossAmountLocal,
+          withheldLocal: body.withheldLocal,
+          exchangeRate: body.exchangeRate,
+          withheldEur: body.withheldEur,
+          netAmountEur: body.netAmountEur,
+          notes: body.notes ?? null,
+        },
+      });
+
+      return mapRow(updated);
     },
   );
 
@@ -292,10 +382,6 @@ export async function dividendsReceivedRoutes(app: FastifyInstance) {
       return { message: `Dividendo ${id} eliminado correctamente` };
     },
   );
-}
-
-function localToEur(amountLocal: number, exchangeRate: number): number {
-  return exchangeRate > 0 ? amountLocal / exchangeRate : 0;
 }
 
 function mapRow(r: DividendReceived) {

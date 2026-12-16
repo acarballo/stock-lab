@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiClient } from "../lib/api";
 import type { DividendReceived } from "../lib/api";
+import { DividendReceivedForm } from "./DividendReceivedForm";
 
 interface Props {
   symbol: string;
@@ -10,14 +11,15 @@ interface Props {
     withheld: number;
     payments: number;
   }[];
-  onDeleted: () => void;
+  onChanged: () => void;
 }
 
-export function DividendReceivedDetail({ symbol, byYear, onDeleted }: Props) {
+export function DividendReceivedDetail({ symbol, byYear, onChanged }: Props) {
   const [rows, setRows] = useState<DividendReceived[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
+  const [editing, setEditing] = useState<DividendReceived | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   function reload() {
@@ -50,7 +52,7 @@ export function DividendReceivedDetail({ symbol, byYear, onDeleted }: Props) {
     try {
       await apiClient.deleteDividendReceived(id);
       reload();
-      onDeleted();
+      onChanged();
     } finally {
       setDeleting(null);
     }
@@ -153,13 +155,21 @@ export function DividendReceivedDetail({ symbol, byYear, onDeleted }: Props) {
                             €{r.netAmountEur.toFixed(2)}
                           </td>
                           <td className="py-1.5 text-right">
-                            <button
-                              onClick={() => handleDelete(r.id)}
-                              disabled={deleting === r.id}
-                              className="text-gray-600 hover:text-red-400 transition-colors disabled:opacity-50"
-                            >
-                              {deleting === r.id ? "..." : "✕"}
-                            </button>
+                            <div className="flex items-center justify-end gap-3">
+                              <button
+                                onClick={() => setEditing(r)}
+                                className="text-indigo-400 hover:text-indigo-300 transition-colors text-xs"
+                              >
+                                Editar
+                              </button>
+                              <button
+                                onClick={() => handleDelete(r.id)}
+                                disabled={deleting === r.id}
+                                className="text-gray-600 hover:text-red-400 transition-colors disabled:opacity-50"
+                              >
+                                {deleting === r.id ? "..." : "✕"}
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -169,6 +179,18 @@ export function DividendReceivedDetail({ symbol, byYear, onDeleted }: Props) {
               );
             })}
         </div>
+
+        {editing && (
+          <DividendReceivedForm
+            dividend={editing}
+            onSuccess={() => {
+              setEditing(null);
+              reload();
+              onChanged();
+            }}
+            onCancel={() => setEditing(null)}
+          />
+        )}
       </td>
     </tr>
   );

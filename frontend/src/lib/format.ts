@@ -46,6 +46,33 @@ export function formatDateTime(value: string | Date | null | undefined): string 
   });
 }
 
+export function formatMonthShort(month: string): string {
+  const date = parseMonth(month);
+  if (!date) return month;
+
+  return date.toLocaleDateString("es-ES", { month: "short", timeZone: "UTC" });
+}
+
+export function formatMonthLong(month: string): string {
+  const date = parseMonth(month);
+  if (!date) return month;
+
+  const monthName = date.toLocaleDateString("es-ES", { month: "long", timeZone: "UTC" });
+  return `${monthName} ${date.getUTCFullYear()}`;
+}
+
+function parseMonth(month: string): Date | null {
+  const match = /^(\d{4})-(\d{2})$/.exec(month);
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const monthNumber = Number(match[2]);
+  if (monthNumber < 1 || monthNumber > 12) return null;
+
+  const date = new Date(Date.UTC(year, monthNumber - 1, 1));
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 export function formatUptime(seconds: number): string {
   const days = Math.floor(seconds / 86_400);
   const hours = Math.floor((seconds % 86_400) / 3600);

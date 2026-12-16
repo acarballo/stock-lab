@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { apiClient, getApiErrorMessage } from "../lib/api";
-import type { PositionSummary } from "../lib/api";
+import type { DividendReceived, PositionSummary } from "../lib/api";
 
 interface Props {
+  dividend?: DividendReceived | null;
   onSuccess: () => void;
   onCancel: () => void;
 }
@@ -24,8 +25,27 @@ const initial = {
   notes: "",
 };
 
-export function DividendReceivedForm({ onSuccess, onCancel }: Props) {
-  const [form, setForm] = useState(initial);
+function buildInitialForm(dividend?: DividendReceived | null) {
+  if (!dividend) return initial;
+
+  return {
+    symbol: dividend.symbol,
+    paymentDate: dividend.paymentDate.slice(0, 10),
+    exDate: dividend.exDate.slice(0, 10),
+    shares: String(dividend.shares),
+    currency: dividend.currency,
+    grossPerShare: String(dividend.grossPerShare),
+    grossAmountLocal: String(dividend.grossAmountLocal),
+    withheldLocal: String(dividend.withheldLocal),
+    exchangeRate: String(dividend.exchangeRate),
+    withheldEur: String(dividend.withheldEur),
+    netAmountEur: String(dividend.netAmountEur),
+    notes: dividend.notes ?? "",
+  };
+}
+
+export function DividendReceivedForm({ dividend, onSuccess, onCancel }: Props) {
+  const [form, setForm] = useState(() => buildInitialForm(dividend));
   const [symbols, setSymbols] = useState<PositionSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,7 +84,7 @@ export function DividendReceivedForm({ onSuccess, onCancel }: Props) {
     setError(null);
     setLoading(true);
     try {
-      await apiClient.addDividendReceived({
+      const payload = {
         symbol: form.symbol,
         paymentDate: form.paymentDate,
         exDate: form.exDate,
@@ -77,10 +97,21 @@ export function DividendReceivedForm({ onSuccess, onCancel }: Props) {
         withheldEur: Number(form.withheldEur),
         netAmountEur: Number(form.netAmountEur),
         notes: form.notes || undefined,
-      });
+      };
+
+      if (dividend) {
+        await apiClient.updateDividendReceived(dividend.id, payload);
+      } else {
+        await apiClient.addDividendReceived(payload);
+      }
       onSuccess();
     } catch (err) {
-      setError(getApiErrorMessage(err, "Error al registrar el dividendo"));
+      setError(
+        getApiErrorMessage(
+          err,
+          dividend ? "Error al guardar el dividendo" : "Error al registrar el dividendo",
+        ),
+      );
     } finally {
       setLoading(false);
     }
@@ -95,7 +126,9 @@ export function DividendReceivedForm({ onSuccess, onCancel }: Props) {
       <div className="bg-gray-900 rounded-2xl border border-gray-700 w-full max-w-2xl my-4">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-700">
-          <h2 className="text-white font-bold text-lg">Registrar dividendo cobrado</h2>
+          <h2 className="text-white font-bold text-lg">
+            {dividend ? "Editar dividendo cobrado" : "Registrar dividendo cobrado"}
+          </h2>
           <button
             onClick={onCancel}
             className="text-gray-400 hover:text-white transition-colors text-xl"
@@ -117,8 +150,11 @@ export function DividendReceivedForm({ onSuccess, onCancel }: Props) {
                 className={inputClass}
               >
                 <option value="">Seleccionar...</option>
+                {form.symbol && !symbols.some((s) => s.symbol === form.symbol) && (
+                  <option value={form.symbol}>{form.symbol}</option>
+                )}
                 {symbols
-                  .filter((s) => !s.fullySold) // Solo los que tienen acciones en cartera
+                  .filter((s) => !s.fullySold || s.symbol === form.symbol)
                   .map((s) => (
                     <option key={s.symbol} value={s.symbol}>
                       {s.symbol}
@@ -312,7 +348,7 @@ export function DividendReceivedForm({ onSuccess, onCancel }: Props) {
               disabled={loading}
               className="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold py-2 rounded-lg transition-colors disabled:opacity-50"
             >
-              {loading ? "Guardando..." : "Registrar dividendo"}
+              {loading ? "Guardando..." : dividend ? "Guardar cambios" : "Registrar dividendo"}
             </button>
           </div>
         </form>

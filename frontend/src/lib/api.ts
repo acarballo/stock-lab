@@ -185,6 +185,14 @@ export interface DividendReceivedSummary {
   }[];
 }
 
+export interface DividendMonthlyPoint {
+  month: string;
+  grossEur: number;
+  netEur: number;
+  taxesEur: number;
+  payments: number;
+}
+
 export interface NewDividendReceived {
   symbol: string;
   paymentDate: string;
@@ -326,8 +334,12 @@ export const apiClient = {
       .then((r) => r.data),
   getDividendsReceivedSummary: () =>
     api.get<DividendReceivedSummary[]>("/dividends-received/summary").then((r) => r.data),
+  getDividendsReceivedMonthly: () =>
+    api.get<DividendMonthlyPoint[]>("/dividends-received/monthly").then((r) => r.data),
   addDividendReceived: (data: NewDividendReceived) =>
     api.post("/dividends-received", data).then((r) => r.data),
+  updateDividendReceived: (id: number, data: NewDividendReceived) =>
+    api.put<DividendReceived>(`/dividends-received/${id}`, data).then((r) => r.data),
   deleteDividendReceived: (id: number) =>
     api.delete(`/dividends-received/${id}`).then((r) => r.data),
   getAdminOverview: () => api.get<AdminOverview>("/admin/overview").then((r) => r.data),

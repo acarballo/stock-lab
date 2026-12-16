@@ -1,11 +1,16 @@
 import { Fragment, useEffect, useState } from "react";
 import { apiClient } from "../lib/api";
-import type { DividendReceivedSummary } from "../lib/api";
+import type { DividendMonthlyPoint, DividendReceivedSummary } from "../lib/api";
+import { buildYearWindow } from "../lib/dividends";
 import { DividendReceivedForm } from "../components/DividendReceivedForm";
 import { DividendReceivedDetail } from "../components/DividendReceivedDetail";
+import { DividendMonthlyChart } from "../components/DividendMonthlyChart";
 
 export function DividendsReceived() {
   const [data, setData] = useState<DividendReceivedSummary[]>([]);
+  const [monthly, setMonthly] = useState<DividendMonthlyPoint[] | null>(null);
+  const [monthlyError, setMonthlyError] = useState(false);
+  const [monthlyOffset, setMonthlyOffset] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -15,7 +20,16 @@ export function DividendsReceived() {
   function reload() {
     setError(null);
     setLoading(true);
+    setMonthly(null);
+    setMonthlyError(false);
     setReloadKey((key) => key + 1);
+  }
+
+  function changeMonthlyOffset(offset: number) {
+    if (!monthly) return;
+    const { maxOffset } = buildYearWindow(monthly, offset);
+    const next = Math.min(maxOffset, Math.max(0, Math.round(offset / 12) * 12));
+    setMonthlyOffset(next);
   }
 
   useEffect(() => {
@@ -36,8 +50,30 @@ export function DividendsReceived() {
     };
   }, [reloadKey]);
 
+  useEffect(() => {
+    let cancelled = false;
+    apiClient
+      .getDividendsReceivedMonthly()
+      .then((rows) => {
+        if (!cancelled) {
+          setMonthly(rows);
+          setMonthlyOffset(0);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setMonthlyError(true);
+          setMonthly([]);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
+
   const totalNetEur = data.reduce((s, d) => s + d.totalNetEur, 0);
   const totalWithheld = data.reduce((s, d) => s + d.totalWithheld, 0);
+  const yearWindow = monthly ? buildYearWindow(monthly, monthlyOffset) : null;
 
   if (loading) return <div className="p-8 text-gray-400">Cargando...</div>;
   if (error) return <div className="p-8 text-red-400">{error}</div>;
@@ -72,6 +108,24 @@ export function DividendsReceived() {
           <p className="text-white text-2xl font-bold mt-1">{data.length}</p>
         </div>
       </div>
+
+      {/* Gráfico evolución mensual */}
+      {monthlyError ? (
+        <div className="bg-gray-800 rounded-xl p-4">
+          <p className="text-red-400 text-sm">Error cargando la evolución mensual.</p>
+        </div>
+      ) : monthly === null ? (
+        <div className="bg-gray-800 rounded-xl p-4">
+          <p className="text-gray-400 text-sm py-12 text-center">Cargando evolución...</p>
+        </div>
+      ) : (
+        <DividendMonthlyChart
+          data={yearWindow?.data ?? []}
+          offset={monthlyOffset}
+          maxOffset={yearWindow?.maxOffset ?? 0}
+          onOffsetChange={changeMonthlyOffset}
+        />
+      )}
 
       {/* Tabla resumen */}
       <div className="overflow-x-auto rounded-xl border border-gray-700">
@@ -114,7 +168,7 @@ export function DividendsReceived() {
 
                 {/* Detalle expandible */}
                 {expanded === d.symbol && (
-                  <DividendReceivedDetail symbol={d.symbol} byYear={d.byYear} onDeleted={reload} />
+                  <DividendReceivedDetail symbol={d.symbol} byYear={d.byYear} onChanged={reload} />
                 )}
               </Fragment>
             ))}
