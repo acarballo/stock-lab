@@ -28,6 +28,13 @@ describe("getActiveLocation", () => {
     });
   });
 
+  it("asigna calendario a Cartera", () => {
+    expect(getActiveLocation("/dividend-calendar")).toEqual({
+      section: "portfolio",
+      itemTo: "/dividend-calendar",
+    });
+  });
+
   it("asigna renta a Cartera", () => {
     expect(getActiveLocation("/tax")).toEqual({ section: "portfolio", itemTo: "/tax" });
   });
@@ -48,6 +55,7 @@ describe("NAV_SECTIONS", () => {
     expect(NAV_SECTIONS[1].items.map((item) => item.label)).toEqual([
       "Posiciones",
       "Dividendos cobrados",
+      "Calendario",
       "Renta",
     ]);
     expect(ADMIN_LINK.label).toBe("Administración");

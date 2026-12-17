@@ -193,6 +193,34 @@ export interface DividendMonthlyPoint {
   payments: number;
 }
 
+export interface DividendForecastEvent {
+  symbol: string;
+  name: string | null;
+  exDate: string;
+  paymentDate: string | null;
+  currency: string;
+  shares: number;
+  amountPerShare: number;
+  grossLocal: number;
+  grossEur: number | null;
+  netEur: number | null;
+  confirmed: boolean;
+  pendingPayment: boolean;
+  frequency: string;
+}
+
+export interface DividendForecastSummary {
+  generatedAt: string;
+  horizonMonths: number;
+  events: DividendForecastEvent[];
+  totals: {
+    grossEur: number;
+    netEur: number;
+    events: number;
+    symbols: number;
+  };
+}
+
 export interface TaxDividendRow {
   id: number;
   symbol: string;
@@ -371,6 +399,8 @@ export const apiClient = {
     api.put<DividendReceived>(`/dividends-received/${id}`, data).then((r) => r.data),
   deleteDividendReceived: (id: number) =>
     api.delete(`/dividends-received/${id}`).then((r) => r.data),
+  getDividendForecast: () =>
+    api.get<DividendForecastSummary>("/forecast/dividends").then((r) => r.data),
   getTaxDividendSummary: (year?: number) =>
     api
       .get<TaxDividendSummary>("/tax/dividends", { params: year != null ? { year } : {} })
