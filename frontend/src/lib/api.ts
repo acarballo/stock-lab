@@ -193,6 +193,35 @@ export interface DividendMonthlyPoint {
   payments: number;
 }
 
+export interface TaxDividendRow {
+  id: number;
+  symbol: string;
+  name: string | null;
+  country: string | null;
+  currency: string;
+  exDate: string;
+  paymentDate: string;
+  grossEur: number;
+  originWithheldEur: number;
+  destinationWithheldEur: number;
+  netEur: number;
+  countsFor0588: boolean;
+}
+
+export interface TaxDividendSummary {
+  year: number;
+  availableYears: number[];
+  rows: TaxDividendRow[];
+  box0029: {
+    grossIncomeEur: number;
+    destinationWithheldEur: number;
+  };
+  box0588: {
+    foreignGrossEur: number;
+    foreignTaxPaidEur: number;
+  };
+}
+
 export interface NewDividendReceived {
   symbol: string;
   paymentDate: string;
@@ -342,6 +371,10 @@ export const apiClient = {
     api.put<DividendReceived>(`/dividends-received/${id}`, data).then((r) => r.data),
   deleteDividendReceived: (id: number) =>
     api.delete(`/dividends-received/${id}`).then((r) => r.data),
+  getTaxDividendSummary: (year?: number) =>
+    api
+      .get<TaxDividendSummary>("/tax/dividends", { params: year != null ? { year } : {} })
+      .then((r) => r.data),
   getAdminOverview: () => api.get<AdminOverview>("/admin/overview").then((r) => r.data),
   getAdminFreshness: (params?: { onlyStale?: boolean; limit?: number }) =>
     api.get<AdminFreshness>("/admin/freshness", { params }).then((r) => r.data),

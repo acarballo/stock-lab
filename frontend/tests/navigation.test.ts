@@ -28,6 +28,10 @@ describe("getActiveLocation", () => {
     });
   });
 
+  it("asigna renta a Cartera", () => {
+    expect(getActiveLocation("/tax")).toEqual({ section: "portfolio", itemTo: "/tax" });
+  });
+
   it("asigna admin", () => {
     expect(getActiveLocation("/admin")).toEqual({ section: "admin", itemTo: "/admin" });
   });
@@ -44,6 +48,7 @@ describe("NAV_SECTIONS", () => {
     expect(NAV_SECTIONS[1].items.map((item) => item.label)).toEqual([
       "Posiciones",
       "Dividendos cobrados",
+      "Renta",
     ]);
     expect(ADMIN_LINK.label).toBe("Administración");
   });
