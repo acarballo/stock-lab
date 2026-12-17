@@ -11,8 +11,14 @@ export function monthFromIndex(index: number): string {
   return `${year}-${String(month).padStart(2, "0")}`;
 }
 
+export interface DividendMonthlyWindowPoint extends DividendMonthlyPoint {
+  grossAvg3Eur: number;
+  netAvg3Eur: number;
+  taxesAvg3Eur: number;
+}
+
 export interface YearWindow {
-  data: DividendMonthlyPoint[];
+  data: DividendMonthlyWindowPoint[];
   maxOffset: number;
 }
 
@@ -28,9 +34,29 @@ export function buildYearWindow(history: DividendMonthlyPoint[], offsetMonths: n
   const offset = Math.min(maxOffset, Math.max(0, requested));
   const endIndex = latestIndex - offset;
 
+  const grossAt = (index: number) => byMonth.get(monthFromIndex(index))?.grossEur ?? 0;
+  const netAt = (index: number) => byMonth.get(monthFromIndex(index))?.netEur ?? 0;
+  const taxesAt = (index: number) => byMonth.get(monthFromIndex(index))?.taxesEur ?? 0;
+  const avg3 = (getValue: (index: number) => number, index: number) =>
+    Math.round(((getValue(index) + getValue(index - 1) + getValue(index - 2)) / 3) * 100) / 100;
+
   const data = Array.from({ length: 12 }, (_, index) => {
-    const month = monthFromIndex(endIndex - 11 + index);
-    return byMonth.get(month) ?? { month, grossEur: 0, netEur: 0, taxesEur: 0, payments: 0 };
+    const monthIndexValue = endIndex - 11 + index;
+    const month = monthFromIndex(monthIndexValue);
+    const point = byMonth.get(month) ?? {
+      month,
+      grossEur: 0,
+      netEur: 0,
+      taxesEur: 0,
+      payments: 0,
+    };
+
+    return {
+      ...point,
+      grossAvg3Eur: avg3(grossAt, monthIndexValue),
+      netAvg3Eur: avg3(netAt, monthIndexValue),
+      taxesAvg3Eur: avg3(taxesAt, monthIndexValue),
+    };
   });
 
   return { data, maxOffset };

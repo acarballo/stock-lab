@@ -56,6 +56,43 @@ describe("buildYearWindow", () => {
     expect(result.data[0].month).toBe("2024-01");
   });
 
+  it("calcula las medias móviles de los últimos 3 meses de bruto, neto e impuestos", () => {
+    const history: DividendMonthlyPoint[] = [
+      { month: "2026-01", grossEur: 20, netEur: 10, taxesEur: 5, payments: 1 },
+      { month: "2026-02", grossEur: 40, netEur: 20, taxesEur: 10, payments: 1 },
+      { month: "2026-03", grossEur: 60, netEur: 30, taxesEur: 15, payments: 1 },
+      { month: "2026-04", grossEur: 80, netEur: 40, taxesEur: 20, payments: 1 },
+    ];
+    const result = buildYearWindow(history, 0);
+    const byMonth = new Map(result.data.map((point) => [point.month, point]));
+
+    expect(byMonth.get("2026-01")).toMatchObject({
+      grossAvg3Eur: 6.67,
+      netAvg3Eur: 3.33,
+      taxesAvg3Eur: 1.67,
+    });
+    expect(byMonth.get("2026-02")).toMatchObject({
+      grossAvg3Eur: 20,
+      netAvg3Eur: 10,
+      taxesAvg3Eur: 5,
+    });
+    expect(byMonth.get("2026-03")).toMatchObject({
+      grossAvg3Eur: 40,
+      netAvg3Eur: 20,
+      taxesAvg3Eur: 10,
+    });
+    expect(byMonth.get("2026-04")).toMatchObject({
+      grossAvg3Eur: 60,
+      netAvg3Eur: 30,
+      taxesAvg3Eur: 15,
+    });
+    expect(byMonth.get("2025-05")).toMatchObject({
+      grossAvg3Eur: 0,
+      netAvg3Eur: 0,
+      taxesAvg3Eur: 0,
+    });
+  });
+
   it("mantiene una sola ventana si todo el historial está en el mismo año", () => {
     const history = historyFrom("2026-09", 4);
     const result = buildYearWindow(history, 12);
