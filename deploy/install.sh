@@ -184,9 +184,9 @@ header
 
 step "Instalando paquetes del sistema"
 apt-get update -qq
-PACKAGES=(ca-certificates curl gnupg git nginx openssl)
+PACKAGES=(ca-certificates curl gnupg git nginx openssl mariadb-client gzip)
 if [[ "$DB_MODE" == "local" ]]; then
-  PACKAGES+=(mariadb-server mariadb-client)
+  PACKAGES+=(mariadb-server)
 fi
 apt-get install -y -qq --no-install-recommends "${PACKAGES[@]}"
 msg_ok "Paquetes del sistema instalados."
@@ -398,7 +398,19 @@ exec env APP_DIR="${APP_DIR}" APP_USER="${APP_USER}" BRANCH="${BRANCH}" \\
   bash "${APP_DIR}/deploy/update.sh" "\$@"
 EOF
 chmod 0755 /usr/local/bin/stock-lab-update
-msg_ok "Comando stock-lab-update instalado."
+
+cat > /usr/local/bin/stock-lab-backup <<EOF
+#!/usr/bin/env bash
+exec env APP_DIR="${APP_DIR}" bash "${APP_DIR}/deploy/backup.sh" "\$@"
+EOF
+chmod 0755 /usr/local/bin/stock-lab-backup
+
+cat > /usr/local/bin/stock-lab-restore <<EOF
+#!/usr/bin/env bash
+exec env APP_DIR="${APP_DIR}" APP_USER="${APP_USER}" bash "${APP_DIR}/deploy/restore.sh" "\$@"
+EOF
+chmod 0755 /usr/local/bin/stock-lab-restore
+msg_ok "Comandos stock-lab-update, stock-lab-backup y stock-lab-restore instalados."
 
 step "Comprobando el API"
 API_OK=0
@@ -427,5 +439,7 @@ cat <<EOF
   Config:     ${ENV_FILE}
   BD:         ${DB_SUMMARY}
   Actualizar: stock-lab-update
+  Backup:     stock-lab-backup
+  Restaurar:  stock-lab-restore --latest
   Logs:       journalctl -u stock-lab-api -f
 EOF

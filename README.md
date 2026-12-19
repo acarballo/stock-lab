@@ -495,11 +495,40 @@ bash /opt/stock-lab/deploy/update.sh
 
 ```bash
 pct exec <CTID> -- journalctl -u stock-lab-api -f
-# Solo si MariaDB es local:
-pct exec <CTID> -- mysqldump --single-transaction -uroot stock_lab > stock_lab.sql
 ```
 
-Si usas una base externa, haz el backup con las herramientas de ese servidor.
+Crear un backup manual (funciona con MariaDB local y externa si el CT tiene
+`mariadb-client`):
+
+```bash
+pct exec <CTID> -- stock-lab-backup
+# Opcional: ruta y retención
+pct exec <CTID> -- stock-lab-backup --output /ruta/stock_lab.sql.gz --keep-days 30
+```
+
+Los backups se guardan por defecto en `/opt/stock-lab/backups/` (configurable con
+`BACKUP_DIR`), con permisos `600` y retención de 14 días (`BACKUP_KEEP_DAYS`). El
+script lee `DATABASE_URL` de `/opt/stock-lab/backend/.env` sin mostrar la
+contraseña.
+
+Restaurar:
+
+```bash
+# Pausa importaciones, detiene el API, restaura y lo vuelve a arrancar
+pct exec <CTID> -- stock-lab-restore --latest
+
+# O un fichero concreto
+pct exec <CTID> -- stock-lab-restore /opt/stock-lab/backups/stock_lab-20261219-033000.sql.gz
+
+# Sin confirmación interactiva
+pct exec <CTID> -- stock-lab-restore --latest --yes
+```
+
+`stock-lab-restore` deja las importaciones pausadas para que compruebes los
+datos antes de reanudarlas desde Administración. Si usas una base externa, el
+backup conecta con `DATABASE_URL` desde el CT (necesita `mariadb-client` y
+acceso de red); también puedes usar las herramientas o snapshots de tu
+proveedor.
 
 ### Desinstalar
 

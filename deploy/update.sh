@@ -108,6 +108,10 @@ run_as "$APP_DIR/frontend" "npm ci && npm run build"
 msg_ok "Frontend actualizado."
 
 step "Actualizando configuración del sistema"
+if ! command -v mariadb-dump >/dev/null 2>&1 && ! command -v mysqldump >/dev/null 2>&1; then
+  apt-get update -qq
+  apt-get install -y -qq --no-install-recommends mariadb-client
+fi
 install -m 0644 "$APP_DIR/deploy/systemd/stock-lab-api.service" /etc/systemd/system/stock-lab-api.service
 install -m 0644 "$APP_DIR/deploy/nginx/stock-lab.conf" /etc/nginx/sites-available/stock-lab
 ln -sf /etc/nginx/sites-available/stock-lab /etc/nginx/sites-enabled/stock-lab
@@ -117,6 +121,16 @@ exec env APP_DIR="${APP_DIR}" APP_USER="${APP_USER}" BRANCH="${BRANCH}" \\
   bash "${APP_DIR}/deploy/update.sh" "\$@"
 EOF
 chmod 0755 /usr/local/bin/stock-lab-update
+cat > /usr/local/bin/stock-lab-backup <<EOF
+#!/usr/bin/env bash
+exec env APP_DIR="${APP_DIR}" bash "${APP_DIR}/deploy/backup.sh" "\$@"
+EOF
+chmod 0755 /usr/local/bin/stock-lab-backup
+cat > /usr/local/bin/stock-lab-restore <<EOF
+#!/usr/bin/env bash
+exec env APP_DIR="${APP_DIR}" APP_USER="${APP_USER}" bash "${APP_DIR}/deploy/restore.sh" "\$@"
+EOF
+chmod 0755 /usr/local/bin/stock-lab-restore
 systemctl daemon-reload
 systemctl restart stock-lab-api
 nginx -t
