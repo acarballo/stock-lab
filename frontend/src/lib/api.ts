@@ -236,7 +236,48 @@ export interface TaxDividendRow {
   countsFor0588: boolean;
 }
 
-export interface TaxDividendSummary {
+export interface InterestEntity {
+  id: number;
+  name: string;
+  createdAt: string;
+}
+
+export interface BankInterest {
+  id: number;
+  entityId: number;
+  entityName: string;
+  accrualDate: string;
+  paymentDate: string;
+  grossAmountEur: number;
+  withheldEur: number;
+  netAmountEur: number;
+  notes: string | null;
+  createdAt: string;
+}
+
+export interface NewBankInterest {
+  entityId: number;
+  accrualDate: string;
+  paymentDate: string;
+  grossAmountEur: number;
+  withheldEur: number;
+  netAmountEur: number;
+  notes?: string;
+}
+
+export interface TaxInterestRow {
+  id: number;
+  entityId: number;
+  entityName: string;
+  accrualDate: string;
+  paymentDate: string;
+  grossEur: number;
+  withheldEur: number;
+  netEur: number;
+  notes: string | null;
+}
+
+export interface TaxSummary {
   year: number;
   availableYears: number[];
   rows: TaxDividendRow[];
@@ -247,6 +288,12 @@ export interface TaxDividendSummary {
   box0588: {
     foreignGrossEur: number;
     foreignTaxPaidEur: number;
+  };
+  interestRows: TaxInterestRow[];
+  box0027: {
+    grossIncomeEur: number;
+    withheldEur: number;
+    netEur: number;
   };
 }
 
@@ -401,9 +448,21 @@ export const apiClient = {
     api.delete(`/dividends-received/${id}`).then((r) => r.data),
   getDividendForecast: () =>
     api.get<DividendForecastSummary>("/forecast/dividends").then((r) => r.data),
-  getTaxDividendSummary: (year?: number) =>
+  getInterestEntities: () => api.get<InterestEntity[]>("/interest-entities").then((r) => r.data),
+  addInterestEntity: (data: { name: string }) =>
+    api.post<InterestEntity>("/interest-entities", data).then((r) => r.data),
+  updateInterestEntity: (id: number, data: { name: string }) =>
+    api.put<InterestEntity>(`/interest-entities/${id}`, data).then((r) => r.data),
+  deleteInterestEntity: (id: number) => api.delete(`/interest-entities/${id}`).then((r) => r.data),
+  getBankInterests: () => api.get<BankInterest[]>("/bank-interests").then((r) => r.data),
+  addBankInterest: (data: NewBankInterest) =>
+    api.post<BankInterest>("/bank-interests", data).then((r) => r.data),
+  updateBankInterest: (id: number, data: NewBankInterest) =>
+    api.put<BankInterest>(`/bank-interests/${id}`, data).then((r) => r.data),
+  deleteBankInterest: (id: number) => api.delete(`/bank-interests/${id}`).then((r) => r.data),
+  getTaxSummary: (year?: number) =>
     api
-      .get<TaxDividendSummary>("/tax/dividends", { params: year != null ? { year } : {} })
+      .get<TaxSummary>("/tax/summary", { params: year != null ? { year } : {} })
       .then((r) => r.data),
   getAdminOverview: () => api.get<AdminOverview>("/admin/overview").then((r) => r.data),
   getAdminFreshness: (params?: { onlyStale?: boolean; limit?: number }) =>

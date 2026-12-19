@@ -10,6 +10,8 @@ import { positionRoutes } from "./routes/positions";
 import { dividendsReceivedRoutes } from "./routes/dividendsReceived";
 import { taxRoutes } from "./routes/tax";
 import { forecastRoutes } from "./routes/forecast";
+import { interestEntityRoutes } from "./routes/interestEntities";
+import { bankInterestRoutes } from "./routes/bankInterests";
 import { adminRoutes } from "./routes/admin";
 import { prisma } from "../db/prismaClient";
 
@@ -61,6 +63,8 @@ export async function buildServer() {
   app.register(dividendsReceivedRoutes, { prefix: "/dividends-received" });
   app.register(taxRoutes, { prefix: "/tax" });
   app.register(forecastRoutes, { prefix: "/forecast" });
+  app.register(interestEntityRoutes, { prefix: "/interest-entities" });
+  app.register(bankInterestRoutes, { prefix: "/bank-interests" });
   app.register(adminRoutes, { prefix: "/admin" });
 
   return app;

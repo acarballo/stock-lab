@@ -57,6 +57,8 @@ export const ModelName = {
   ExchangeRate: 'ExchangeRate',
   Position: 'Position',
   DividendReceived: 'DividendReceived',
+  InterestEntity: 'InterestEntity',
+  BankInterest: 'BankInterest',
   SyncRun: 'SyncRun',
   SyncIncident: 'SyncIncident'
 } as const
@@ -189,6 +191,30 @@ export const DividendReceivedScalarFieldEnum = {
 export type DividendReceivedScalarFieldEnum = (typeof DividendReceivedScalarFieldEnum)[keyof typeof DividendReceivedScalarFieldEnum]
 
 
+export const InterestEntityScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  createdAt: 'createdAt'
+} as const
+
+export type InterestEntityScalarFieldEnum = (typeof InterestEntityScalarFieldEnum)[keyof typeof InterestEntityScalarFieldEnum]
+
+
+export const BankInterestScalarFieldEnum = {
+  id: 'id',
+  entityId: 'entityId',
+  accrualDate: 'accrualDate',
+  paymentDate: 'paymentDate',
+  grossAmountEur: 'grossAmountEur',
+  withheldEur: 'withheldEur',
+  netAmountEur: 'netAmountEur',
+  notes: 'notes',
+  createdAt: 'createdAt'
+} as const
+
+export type BankInterestScalarFieldEnum = (typeof BankInterestScalarFieldEnum)[keyof typeof BankInterestScalarFieldEnum]
+
+
 export const SyncRunScalarFieldEnum = {
   id: 'id',
   task: 'task',
@@ -289,6 +315,20 @@ export const DividendReceivedOrderByRelevanceFieldEnum = {
 } as const
 
 export type DividendReceivedOrderByRelevanceFieldEnum = (typeof DividendReceivedOrderByRelevanceFieldEnum)[keyof typeof DividendReceivedOrderByRelevanceFieldEnum]
+
+
+export const InterestEntityOrderByRelevanceFieldEnum = {
+  name: 'name'
+} as const
+
+export type InterestEntityOrderByRelevanceFieldEnum = (typeof InterestEntityOrderByRelevanceFieldEnum)[keyof typeof InterestEntityOrderByRelevanceFieldEnum]
+
+
+export const BankInterestOrderByRelevanceFieldEnum = {
+  notes: 'notes'
+} as const
+
+export type BankInterestOrderByRelevanceFieldEnum = (typeof BankInterestOrderByRelevanceFieldEnum)[keyof typeof BankInterestOrderByRelevanceFieldEnum]
 
 
 export const SyncRunOrderByRelevanceFieldEnum = {

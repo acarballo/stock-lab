@@ -48,6 +48,16 @@ export type Position = Prisma.PositionModel
  */
 export type DividendReceived = Prisma.DividendReceivedModel
 /**
+ * Model InterestEntity
+ * 
+ */
+export type InterestEntity = Prisma.InterestEntityModel
+/**
+ * Model BankInterest
+ * 
+ */
+export type BankInterest = Prisma.BankInterestModel
+/**
  * Model SyncRun
  * 
  */

@@ -36,6 +36,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { to: "/portfolio", label: "Posiciones" },
       { to: "/dividends-received", label: "Dividendos cobrados" },
+      { to: "/interests", label: "Intereses" },
       { to: "/dividend-calendar", label: "Calendario" },
       { to: "/tax", label: "Renta" },
     ],

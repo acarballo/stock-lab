@@ -28,6 +28,10 @@ describe("getActiveLocation", () => {
     });
   });
 
+  it("asigna intereses a Cartera", () => {
+    expect(getActiveLocation("/interests")).toEqual({ section: "portfolio", itemTo: "/interests" });
+  });
+
   it("asigna calendario a Cartera", () => {
     expect(getActiveLocation("/dividend-calendar")).toEqual({
       section: "portfolio",
@@ -55,6 +59,7 @@ describe("NAV_SECTIONS", () => {
     expect(NAV_SECTIONS[1].items.map((item) => item.label)).toEqual([
       "Posiciones",
       "Dividendos cobrados",
+      "Intereses",
       "Calendario",
       "Renta",
     ]);

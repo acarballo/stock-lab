@@ -390,6 +390,8 @@ export const ModelName = {
   ExchangeRate: 'ExchangeRate',
   Position: 'Position',
   DividendReceived: 'DividendReceived',
+  InterestEntity: 'InterestEntity',
+  BankInterest: 'BankInterest',
   SyncRun: 'SyncRun',
   SyncIncident: 'SyncIncident'
 } as const
@@ -407,7 +409,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "symbol" | "stock" | "dividend" | "exchangeRate" | "position" | "dividendReceived" | "syncRun" | "syncIncident"
+    modelProps: "symbol" | "stock" | "dividend" | "exchangeRate" | "position" | "dividendReceived" | "interestEntity" | "bankInterest" | "syncRun" | "syncIncident"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -807,6 +809,138 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    InterestEntity: {
+      payload: Prisma.$InterestEntityPayload<ExtArgs>
+      fields: Prisma.InterestEntityFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.InterestEntityFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterestEntityPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.InterestEntityFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterestEntityPayload>
+        }
+        findFirst: {
+          args: Prisma.InterestEntityFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterestEntityPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.InterestEntityFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterestEntityPayload>
+        }
+        findMany: {
+          args: Prisma.InterestEntityFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterestEntityPayload>[]
+        }
+        create: {
+          args: Prisma.InterestEntityCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterestEntityPayload>
+        }
+        createMany: {
+          args: Prisma.InterestEntityCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.InterestEntityDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterestEntityPayload>
+        }
+        update: {
+          args: Prisma.InterestEntityUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterestEntityPayload>
+        }
+        deleteMany: {
+          args: Prisma.InterestEntityDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.InterestEntityUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.InterestEntityUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterestEntityPayload>
+        }
+        aggregate: {
+          args: Prisma.InterestEntityAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateInterestEntity>
+        }
+        groupBy: {
+          args: Prisma.InterestEntityGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.InterestEntityGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.InterestEntityCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.InterestEntityCountAggregateOutputType> | number
+        }
+      }
+    }
+    BankInterest: {
+      payload: Prisma.$BankInterestPayload<ExtArgs>
+      fields: Prisma.BankInterestFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BankInterestFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankInterestPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BankInterestFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankInterestPayload>
+        }
+        findFirst: {
+          args: Prisma.BankInterestFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankInterestPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BankInterestFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankInterestPayload>
+        }
+        findMany: {
+          args: Prisma.BankInterestFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankInterestPayload>[]
+        }
+        create: {
+          args: Prisma.BankInterestCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankInterestPayload>
+        }
+        createMany: {
+          args: Prisma.BankInterestCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.BankInterestDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankInterestPayload>
+        }
+        update: {
+          args: Prisma.BankInterestUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankInterestPayload>
+        }
+        deleteMany: {
+          args: Prisma.BankInterestDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BankInterestUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.BankInterestUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankInterestPayload>
+        }
+        aggregate: {
+          args: Prisma.BankInterestAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBankInterest>
+        }
+        groupBy: {
+          args: Prisma.BankInterestGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BankInterestGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BankInterestCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BankInterestCountAggregateOutputType> | number
+        }
+      }
+    }
     SyncRun: {
       payload: Prisma.$SyncRunPayload<ExtArgs>
       fields: Prisma.SyncRunFieldRefs
@@ -1090,6 +1224,30 @@ export const DividendReceivedScalarFieldEnum = {
 export type DividendReceivedScalarFieldEnum = (typeof DividendReceivedScalarFieldEnum)[keyof typeof DividendReceivedScalarFieldEnum]
 
 
+export const InterestEntityScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  createdAt: 'createdAt'
+} as const
+
+export type InterestEntityScalarFieldEnum = (typeof InterestEntityScalarFieldEnum)[keyof typeof InterestEntityScalarFieldEnum]
+
+
+export const BankInterestScalarFieldEnum = {
+  id: 'id',
+  entityId: 'entityId',
+  accrualDate: 'accrualDate',
+  paymentDate: 'paymentDate',
+  grossAmountEur: 'grossAmountEur',
+  withheldEur: 'withheldEur',
+  netAmountEur: 'netAmountEur',
+  notes: 'notes',
+  createdAt: 'createdAt'
+} as const
+
+export type BankInterestScalarFieldEnum = (typeof BankInterestScalarFieldEnum)[keyof typeof BankInterestScalarFieldEnum]
+
+
 export const SyncRunScalarFieldEnum = {
   id: 'id',
   task: 'task',
@@ -1190,6 +1348,20 @@ export const DividendReceivedOrderByRelevanceFieldEnum = {
 } as const
 
 export type DividendReceivedOrderByRelevanceFieldEnum = (typeof DividendReceivedOrderByRelevanceFieldEnum)[keyof typeof DividendReceivedOrderByRelevanceFieldEnum]
+
+
+export const InterestEntityOrderByRelevanceFieldEnum = {
+  name: 'name'
+} as const
+
+export type InterestEntityOrderByRelevanceFieldEnum = (typeof InterestEntityOrderByRelevanceFieldEnum)[keyof typeof InterestEntityOrderByRelevanceFieldEnum]
+
+
+export const BankInterestOrderByRelevanceFieldEnum = {
+  notes: 'notes'
+} as const
+
+export type BankInterestOrderByRelevanceFieldEnum = (typeof BankInterestOrderByRelevanceFieldEnum)[keyof typeof BankInterestOrderByRelevanceFieldEnum]
 
 
 export const SyncRunOrderByRelevanceFieldEnum = {
@@ -1382,6 +1554,8 @@ export type GlobalOmitConfig = {
   exchangeRate?: Prisma.ExchangeRateOmit
   position?: Prisma.PositionOmit
   dividendReceived?: Prisma.DividendReceivedOmit
+  interestEntity?: Prisma.InterestEntityOmit
+  bankInterest?: Prisma.BankInterestOmit
   syncRun?: Prisma.SyncRunOmit
   syncIncident?: Prisma.SyncIncidentOmit
 }

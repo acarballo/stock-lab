@@ -136,6 +136,33 @@ model DividendReceived {
   @@map("dividends_received")
 }
 
+model InterestEntity {
+  id        Int            @id @default(autoincrement())
+  name      String         @unique @db.VarChar(100)
+  createdAt DateTime       @default(now())
+  interests BankInterest[]
+
+  @@map("interest_entities")
+}
+
+model BankInterest {
+  id             Int            @id @default(autoincrement())
+  entityId       Int
+  entity         InterestEntity @relation(fields: [entityId], references: [id])
+  accrualDate    DateTime
+  paymentDate    DateTime
+  grossAmountEur Decimal        @db.Decimal(12, 4)
+  withheldEur    Decimal        @db.Decimal(12, 4)
+  netAmountEur   Decimal        @db.Decimal(12, 4)
+  notes          String?        @db.VarChar(500)
+  createdAt      DateTime       @default(now())
+
+  @@index([entityId])
+  @@index([accrualDate])
+  @@index([paymentDate])
+  @@map("bank_interests")
+}
+
 model SyncRun {
   id         Int       @id @default(autoincrement())
   task       String    @db.VarChar(40)  // "quotes", "dividends", "profiles", "forex", "forex-history"
