@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { StatCard } from "../components/StatCard";
-import { apiClient } from "../lib/api";
+import { apiClient, getApiErrorMessage } from "../lib/api";
 import type {
   AdminFreshness,
   AdminIncident,
@@ -453,6 +453,8 @@ export function Admin() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [onlyStale, setOnlyStale] = useState(false);
   const [incidentTask, setIncidentTask] = useState("all");
+  const [togglingImports, setTogglingImports] = useState(false);
+  const [importActionError, setImportActionError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -491,8 +493,36 @@ export function Admin() {
 
   function reload() {
     setError(null);
+    setImportActionError(null);
     setLoading(true);
     setReloadKey((key) => key + 1);
+  }
+
+  async function handleToggleImports() {
+    if (!overview) return;
+
+    const nextEnabled = !overview.imports.enabled;
+    if (
+      !nextEnabled &&
+      !confirm(
+        "Las tareas programadas dejarán de importar datos. Las tareas en curso pueden terminar. ¿Pausar importaciones?",
+      )
+    ) {
+      return;
+    }
+
+    setImportActionError(null);
+    setTogglingImports(true);
+    try {
+      const imports = await apiClient.updateAdminImports(nextEnabled);
+      setOverview((prev) => (prev ? { ...prev, imports } : prev));
+    } catch (err) {
+      setImportActionError(
+        getApiErrorMessage(err, "No se pudo cambiar el estado de las importaciones"),
+      );
+    } finally {
+      setTogglingImports(false);
+    }
   }
 
   if (loading && !overview) {
@@ -518,6 +548,7 @@ export function Admin() {
   }
 
   const taskLabels = Object.fromEntries(overview.tasks.map((task) => [task.name, task.label]));
+  const runningTasks = overview.tasks.filter((task) => task.running);
 
   return (
     <div className="p-6 space-y-8">
@@ -544,6 +575,68 @@ export function Admin() {
           {error}
         </div>
       )}
+
+      <section
+        className={`rounded-xl border p-4 ${
+          overview.imports.enabled
+            ? "border-gray-700 bg-gray-800"
+            : "border-amber-700/70 bg-amber-950/20"
+        }`}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-white font-semibold">Importaciones automáticas</h2>
+              <span
+                className={`rounded-full border px-2 py-0.5 text-xs font-medium ${
+                  overview.imports.enabled
+                    ? "border-green-700 bg-green-900/40 text-green-300"
+                    : "border-amber-700 bg-amber-900/40 text-amber-300"
+                }`}
+              >
+                {overview.imports.enabled ? "Activas" : "Pausadas"}
+              </span>
+            </div>
+            <p className="text-gray-400 text-xs">
+              {overview.imports.enabled
+                ? "Las tareas programadas y los backfills pueden escribir datos."
+                : `Las importaciones están pausadas${
+                    overview.imports.pausedAt
+                      ? ` desde ${formatDateTime(overview.imports.pausedAt)}`
+                      : ""
+                  }. Las tareas programadas y los backfills no escribirán datos.`}
+            </p>
+            <p className="text-gray-500 text-xs">
+              Usa la pausa antes de restaurar un backup de la base de datos. Espera a que no haya
+              tareas en curso antes de restaurar.
+            </p>
+            {runningTasks.length > 0 && (
+              <p className="text-amber-400 text-xs">
+                Hay {runningTasks.length} tarea{runningTasks.length === 1 ? "" : "s"} en curso:{" "}
+                {runningTasks.map((task) => task.label).join(", ")}. Pueden terminar aunque pauses.
+              </p>
+            )}
+            {importActionError && <p className="text-red-400 text-xs">{importActionError}</p>}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleToggleImports}
+            disabled={togglingImports}
+            className={`rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors disabled:opacity-50 ${
+              overview.imports.enabled
+                ? "bg-amber-600 hover:bg-amber-500"
+                : "bg-green-600 hover:bg-green-500"
+            }`}
+          >
+            {togglingImports
+              ? "Guardando..."
+              : overview.imports.enabled
+                ? "Pausar importaciones"
+                : "Reanudar importaciones"}
+          </button>
+        </div>
+      </section>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <StatCard

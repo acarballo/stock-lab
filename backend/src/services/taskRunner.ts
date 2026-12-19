@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { prisma } from "../db/prismaClient";
 import { logger } from "../utils/logger";
 import { retentionCutoff } from "./freshness";
+import { isImportsEnabled } from "./importControl";
 import { classifyRunStatus, envInt } from "./taskStatus";
 
 export type TaskName = "quotes" | "dividends" | "profiles" | "forex" | "forex-history";
@@ -50,6 +51,11 @@ export async function runTask(
   trigger: TaskTrigger,
   fn: () => Promise<TaskResult | void>,
 ): Promise<void> {
+  if (!isImportsEnabled()) {
+    logger.info(`Importaciones pausadas; se omite la tarea ${task}`);
+    return;
+  }
+
   if (runningTasks.has(task)) {
     logger.warn(`La tarea ${task} ya está en curso; se omite este ciclo`);
     return;

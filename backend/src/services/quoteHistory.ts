@@ -1,6 +1,7 @@
 import { prisma } from "../db/prismaClient";
 import { fetchDailyHistory } from "../fetchers/yahooFetcher";
 import { logger } from "../utils/logger";
+import { isImportsEnabled } from "./importControl";
 import { buildCanonicalDayMap, resolveStorageTimestamp, toDayKey } from "./quoteStorage";
 
 /**
@@ -8,6 +9,11 @@ import { buildCanonicalDayMap, resolveStorageTimestamp, toDayKey } from "./quote
  * exista para cada día (no crea duplicados si antes había datos intradía).
  */
 export async function backfillSymbolHistory(symbol: string, range = "1y"): Promise<number> {
+  if (!isImportsEnabled()) {
+    logger.info(`Importaciones pausadas; se omite el backfill de ${symbol}`);
+    return 0;
+  }
+
   try {
     const bars = await fetchDailyHistory(symbol, range);
     if (bars.length === 0) return 0;

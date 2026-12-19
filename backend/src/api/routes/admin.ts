@@ -4,6 +4,7 @@ import type { Prisma, SyncIncident, SyncRun } from "../../generated/prisma/clien
 import { computeFreshness, type FreshnessStatus } from "../../services/freshness";
 import { getTaskDefinitions, getTaskNextRun } from "../../services/taskRegistry";
 import { isTaskRunning } from "../../services/taskRunner";
+import { getImportControlState, setImportsEnabled } from "../../services/importControl";
 import { envInt } from "../../services/taskStatus";
 
 function readLimit(value: unknown, fallback: number, max: number): number {
@@ -51,6 +52,59 @@ function mapIncident(incident: SyncIncident) {
 }
 
 export async function adminRoutes(app: FastifyInstance) {
+  // GET /admin/imports
+  app.get(
+    "/imports",
+    {
+      schema: {
+        summary: "Estado de las importaciones automáticas",
+        tags: ["Admin"],
+      },
+    },
+    async () => getImportControlState(),
+  );
+
+  // PUT /admin/imports
+  app.put(
+    "/imports",
+    {
+      schema: {
+        summary: "Activar o pausar las importaciones automáticas",
+        tags: ["Admin"],
+        body: {
+          type: "object",
+          required: ["enabled"],
+          properties: {
+            enabled: {
+              type: "boolean",
+              description: "true para activar las importaciones, false para pausarlas",
+            },
+          },
+        },
+        response: {
+          200: {
+            type: "object",
+            properties: {
+              enabled: { type: "boolean" },
+              pausedAt: { type: "string", nullable: true },
+            },
+          },
+          500: { type: "object", properties: { error: { type: "string" } } },
+        },
+      },
+    },
+    async (req, reply) => {
+      const { enabled } = req.body as { enabled: boolean };
+      try {
+        return setImportsEnabled(enabled);
+      } catch (err) {
+        return reply.status(500).send({
+          error: `No se pudo cambiar el estado de las importaciones: ${(err as Error).message}`,
+        });
+      }
+    },
+  );
+
   // GET /admin/overview
   app.get(
     "/overview",
@@ -133,6 +187,7 @@ export async function adminRoutes(app: FastifyInstance) {
         uptimeSeconds: Math.round(process.uptime()),
         nodeVersion: process.version,
         db: dbOk ? "ok" : "down",
+        imports: getImportControlState(),
         counts: {
           symbols,
           stocks,

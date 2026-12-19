@@ -145,4 +145,7 @@ vite.config.ts.timestamp-*
 # Backups locales de la base de datos
 backups/
 
+# Flag de pausa de importaciones
+.imports-paused
+
 /src/generated/prisma

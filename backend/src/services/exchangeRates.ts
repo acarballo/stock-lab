@@ -2,6 +2,7 @@ import { prisma } from "../db/prismaClient";
 import { fetchDailyRate, type ExchangeRateRecord } from "../fetchers/forexFetcher";
 import { logger } from "../utils/logger";
 import { normalizeExchangeCurrency } from "./currencyRates";
+import { isImportsEnabled } from "./importControl";
 
 export async function upsertExchangeRate(record: ExchangeRateRecord): Promise<void> {
   await prisma.exchangeRate.upsert({
@@ -30,6 +31,11 @@ export async function refreshCurrencyPair(currency: string): Promise<void> {
   const base = normalizeExchangeCurrency(currency);
 
   if (base === "EUR") return;
+
+  if (!isImportsEnabled()) {
+    logger.info(`Importaciones pausadas; se omite la actualización de ${base}/EUR`);
+    return;
+  }
 
   try {
     const [direct, inverse] = await Promise.all([

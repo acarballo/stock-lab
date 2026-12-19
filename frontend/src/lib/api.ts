@@ -337,11 +337,17 @@ export interface AdminTask {
   lastRun: AdminRun | null;
 }
 
+export interface AdminImportState {
+  enabled: boolean;
+  pausedAt: string | null;
+}
+
 export interface AdminOverview {
   generatedAt: string;
   uptimeSeconds: number;
   nodeVersion: string;
   db: "ok" | "down";
+  imports: AdminImportState;
   counts: {
     symbols: number;
     stocks: number;
@@ -465,6 +471,9 @@ export const apiClient = {
       .get<TaxSummary>("/tax/summary", { params: year != null ? { year } : {} })
       .then((r) => r.data),
   getAdminOverview: () => api.get<AdminOverview>("/admin/overview").then((r) => r.data),
+  getAdminImports: () => api.get<AdminImportState>("/admin/imports").then((r) => r.data),
+  updateAdminImports: (enabled: boolean) =>
+    api.put<AdminImportState>("/admin/imports", { enabled }).then((r) => r.data),
   getAdminFreshness: (params?: { onlyStale?: boolean; limit?: number }) =>
     api.get<AdminFreshness>("/admin/freshness", { params }).then((r) => r.data),
   getAdminRuns: (params?: { task?: string; limit?: number }) =>
